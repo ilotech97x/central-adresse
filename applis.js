@@ -5,7 +5,7 @@
 window.APPLIS = (() => {
   'use strict';
   // code (celui de la mesure d'audience), nom, adresse de l'appli
-  const LISTE = [['woolib', 'Woolib', 'https://ilo-tech.com/woolib/'], ['eventpass', 'EventPass', 'https://ilo-tech.com/pass/'], ['kaz', 'Kaz An Nou', 'https://immo.ilo-tech.com/'], ['sousou', 'Sousou', 'https://ilo-tech.com/sousou/'],
+  const LISTE = [['woolib', 'Woolib', 'https://woolib.ilo-tech.com/'], ['eventpass', 'EventPass', 'https://ilo-tech.com/pass/'], ['kaz', 'Kaz An Nou', 'https://immo.ilo-tech.com/'], ['sousou', 'Sousou', 'https://sousou.ilo-tech.com/'],
     ['nexora', 'NEXORA', 'https://ilo-tech.com/nexora/'], ['emploi', 'Travay', 'https://ilo-tech.com/emploi/'], ['tropik', 'Tropik', 'https://ilo-tech.com/tropik/'], ['site', 'Site IloTech', 'https://ilo-tech.com/']];
   const UNIVERS_APPLI = { food: 'woolib', move: 'woolib', express: 'woolib', events: 'eventpass', experiences: 'eventpass', living: 'kaz', services: 'kaz', tropik: 'tropik' };
   const MODULES_W = [['maison', 'Plats maison'], ['restaurants', 'Restaurants'], ['courses', 'Courses'], ['commerce', 'Commerce'], ['colis', 'Colis'], ['mobility', 'Trajets']];
@@ -60,7 +60,7 @@ window.APPLIS = (() => {
     return `<form class="f ap-regl" id="apWoolib"><p class="muted petit">Ce qui est ouvert aux clients de Woolib. Chaque changement est inscrit au journal de l’administration.</p>
       <div class="ap-cases">${MODULES_W.map(([k, t]) => `<label class="ap-case"><input type="checkbox" name="${k}" ${w[k] ? 'checked' : ''}> <span><b>${esc(t)}</b>
         <small>${w[k] ? 'Ouvert' : 'Fermé'}${!w[k] && w.interets?.[k] ? ` · ${nbFr(w.interets[k])} personne${w.interets[k] > 1 ? 's attendent' : ' attend'} l’ouverture` : ''}</small></span></label>`).join('')}</div>
-      <div class="actions"><button class="btn btn-p" id="apEnregistrer">Enregistrer</button><a class="btn" href="https://ilo-tech.com/woolib/#/lancement">Lancement et livreurs (dans Woolib)</a></div></form>`;
+      <div class="actions"><button class="btn btn-p" id="apEnregistrer">Enregistrer</button><a class="btn" href="https://woolib.ilo-tech.com/#/lancement">Lancement et livreurs (dans Woolib)</a></div></form>`;
   };
   const reglagesEtat = rg => `${rg.applications?.length ? `<div class="ctl-liste">${rg.applications.map(a => { const e = ETAT_APPLI[a.etat] || ['gris', a.etat];
       return `<div class="ctl-ligne"><span><b>${esc(a.nom)}</b></span><span><span class="tag ${e[0]}">${esc(e[1])}</span>${a.adresse ? ` <a class="btn btn-s" href="${esc(a.adresse)}" target="_blank" rel="noopener">Ouvrir</a>` : ''}</span></div>`; }).join('')}</div>` : ''}

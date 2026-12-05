@@ -163,7 +163,7 @@ function marqueDefaut(p) {
   if (p.segment === 'commerce' && ALIMENTAIRE.test(norm([p.nom, p.activite].join(' ')))) return 'woolib';
   return 'ilotech';
 }
-const WOOLIB_URL = 'https://ilo-tech.com/woolib/';
+const WOOLIB_URL = 'https://woolib.ilo-tech.com/';
 // à qui Woolib parle : lien d'inscription et argument adaptés
 const CIBLES_WOOLIB = {
   resto: { lien: '#/pro', mot: 'restaurants', pitch: 'vos clients pourront commander vos plats depuis leur téléphone et se faire livrer par un livreur de leur commune',

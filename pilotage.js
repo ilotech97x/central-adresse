@@ -36,7 +36,7 @@ const APP = {
     $('#bas a[href^="#/appli/"]')?.insertAdjacentHTML('beforebegin', '<span class="rail-titre">Mes applis</span>');
     const hub = $(`#bas a[href="${HUB}"]`); if (hub) { hub.target = '_blank'; hub.rel = 'noopener'; hub.classList.add('rail-hub'); }
     $('#bas').insertAdjacentHTML('beforeend', `<div class="rail-pied"><span>Connecté : ${estAdmin() ? 'administrateur' : 'modérateur (' + esc(mesModerations.join(', ')) + ')'}${auth2 ? ` · double authentification ${auth2.currentLevel === 'aal2' ? 'active' : 'à activer'}` : ''}</span>
-      <span><a href="https://ilo-tech.com/woolib/">Woolib</a> · <a href="https://ilo-tech.com/pass/">EventPass</a> · <a href="https://immo.ilo-tech.com/">Kaz An Nou</a> · <a href="https://ilo-tech.com/nexora/">NEXORA</a></span><a href="#/deconnexion">Se déconnecter</a></div>`);
+      <span><a href="https://woolib.ilo-tech.com/">Woolib</a> · <a href="https://ilo-tech.com/pass/">EventPass</a> · <a href="https://immo.ilo-tech.com/">Kaz An Nou</a> · <a href="https://ilo-tech.com/nexora/">NEXORA</a></span><a href="#/deconnexion">Se déconnecter</a></div>`);
   },
   icones: () => ICO,
   apresConnexion: async () => {
@@ -51,7 +51,7 @@ const APP = {
 
 // ---------------------------------------------------------------- outils d'affichage
 const APPLI_U = { food: 'Woolib', move: 'Woolib', express: 'Woolib', events: 'EventPass', experiences: 'EventPass', living: 'Kaz An Nou', services: 'Kaz An Nou' };
-const LIEN_FICHE = { restaurant: id => 'https://ilo-tech.com/woolib/#/resto/' + id, evenement: id => 'https://ilo-tech.com/pass/#/evenement/' + id, logement: id => 'https://immo.ilo-tech.com/#/logement/' + id, prestation: id => 'https://immo.ilo-tech.com/#/prestation/' + id };
+const LIEN_FICHE = { restaurant: id => 'https://woolib.ilo-tech.com/#/resto/' + id, evenement: id => 'https://ilo-tech.com/pass/#/evenement/' + id, logement: id => 'https://immo.ilo-tech.com/#/logement/' + id, prestation: id => 'https://immo.ilo-tech.com/#/prestation/' + id };
 const MOTIFS = { arnaque: 'Arnaque ou prix trompeur', faux: 'Fausse information ou faux profil', danger: 'Danger ou conduite à risque', harcelement: 'Insulte, harcèlement ou menace',
   illegal: 'Vente ou contenu illégal', choquant: 'Contenu choquant', droits: 'Photo ou texte copié sans droit', autre: 'Autre chose' };
 const SUJETS = { commande: 'Une commande', course: 'Une course', colis: 'Un colis', compte: 'Mon compte', donnees: 'Mes données personnelles', pro: 'Mon espace pro', autre: 'Autre chose' };
@@ -96,7 +96,7 @@ const majCompteurs = c => { Object.assign(compteurs, c); nav(); };
 function garde(code) {
   if (!moi) { aller('#/connexion?retour=' + encodeURIComponent(location.hash || '#/')); return false; }
   if (!estAdmin() && !mesModerations.length) {
-    vue(page('Accès réservé', '<div class="vide-etat"><h3>ILO Central est réservé à l’administration</h3><p class="muted">Il sert à l’administrateur et aux modérateurs de l’écosystème.</p><a class="btn btn-p" href="https://ilo-tech.com/woolib/">Aller sur Woolib</a></div>'));
+    vue(page('Accès réservé', '<div class="vide-etat"><h3>ILO Central est réservé à l’administration</h3><p class="muted">Il sert à l’administrateur et aux modérateurs de l’écosystème.</p><a class="btn btn-p" href="https://woolib.ilo-tech.com/">Aller sur Woolib</a></div>'));
     return false;
   }
   if (auth2 && auth2.nextLevel === 'aal2' && auth2.currentLevel !== 'aal2') { codeDouble(); return false; }
