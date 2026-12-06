@@ -18,7 +18,8 @@ window.CENTRAL = (() => {
       q(sb.rpc('mesures_resume', { jours: 7 })).catch(() => null),
       q(sb.rpc('central_abonnes')).catch(() => null),
       mesEntreprises()]);
-    return { tab, suivi, mesures, abonnes, entreprise };
+    const crm = window.CRM?.dispo ? await CRM.resumeAccueil() : null;   // clients et relances (clients.js)
+    return { tab, suivi, mesures, abonnes, entreprise, crm };
   };
   // une entreprise NEXORA par marque (central_entreprises) : chiffres calculés en SQL (central_mes_entreprises), pour celles dont on est membre
   const MARQUES = ['IloTech', 'Woolib', 'EventPass', 'Kaz An Nou', 'NEXORA', 'Sousou', 'Tropik', 'Travay'];
@@ -46,6 +47,11 @@ window.CENTRAL = (() => {
     const nbDem = d.suivi ? Number(d.suivi.a_valider_total || 0) : 0, nbNouv = d.suivi ? (d.suivi.nouvelles || []).length : 0;
     if (nbDem) l.push(['att', `${nbFr(nbDem)} devis ou facture${pl(nbDem)} préparé${pl(nbDem)} par l’assistant à valider`, 'Valider', '#/assistant']);
     if (nbNouv) l.push(['info', `${nbFr(nbNouv)} nouvelle${pl(nbNouv)} demande${pl(nbNouv)} de client`, 'Ouvrir', '#/assistant']);
+    const af = d.crm?.a_faire || [], nAf = k => af.filter(x => k.includes(x.genre)).length;
+    if (nAf(['appeler', 'rappel'])) l.push(['ko', `${nbFr(nAf(['appeler', 'rappel']))} personne${pl(nAf(['appeler', 'rappel']))} à appeler (réponses, devis, factures)`, 'Voir', '#/clients']);
+    if (nAf(['traiter', 'repondre'])) l.push(['att', `${nbFr(nAf(['traiter', 'repondre']))} demande${pl(nAf(['traiter', 'repondre']))} ou réponse${pl(nAf(['traiter', 'repondre']))} de client à traiter`, 'Voir', '#/clients']);
+    if (nAf(['valider_email'])) l.push(['info', `${nbFr(nAf(['valider_email']))} email${pl(nAf(['valider_email']))} de prospection à valider`, 'Valider', '#/prospection']);
+    if (nAf(['whatsapp'])) l.push(['info', `${nbFr(nAf(['whatsapp']))} message${pl(nAf(['whatsapp']))} WhatsApp prêt${pl(nAf(['whatsapp']))} à envoyer`, 'Envoyer', '#/clients']);
     if (res?.alertes) l.push(['ko', `${nbFr(res.alertes)} alerte${pl(res.alertes)} des robots <span class="muted">(7 derniers jours)</span>`, 'Voir', '#/connexions']);
     else if (!res) for (const a of (d.tab?.derniers || []).filter(x => x.type === 'alerte').slice(0, 4))
       l.push(['ko', `Alerte ${esc(a.cle)}${a.valeur != null ? ' : ' + nbFr(a.valeur) : ''} <span class="muted">(${esc(a.source)}, ${esc(ilYa(a.cree_le))})</span>`, 'Voir', '#/connexions']);

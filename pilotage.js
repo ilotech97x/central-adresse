@@ -9,26 +9,27 @@ const svg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" st
 const ICO = { retour: svg('M15 6l-6 6 6 6'), cloche: svg('M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4') };
 // code de la page, titre, ouvert aux modérateurs
 const MODULES = [['', 'Tableau de bord', true], ['activite', 'Activité'], ['audience', 'Audience'], ['finances', 'Finances'], ['commissions', 'Commissions'],
+  ['clients', 'Clients'], ['prospection', 'Prospection'], ['relances', 'Relances automatiques'],
   ['assistant', 'Demandes clients'], ['entreprises', 'Mes entreprises'],
   ['applications', 'Applications'], ['abonnes', 'Abonnés NEXORA'], ['connexions', 'Connexions et robots'], ['flux', 'Flux'], ['territoires', 'Territoires'], ['configuration', 'Configuration'],
   ['partenaires', 'Partenaires', true], ['utilisateurs', 'Utilisateurs'], ['moderation', 'Modération', true], ['assistance', 'Assistance', true],
   ['securite', 'Sécurité']];
 // intertitres du menu (maquette) : le premier module de chaque groupe porte l'intertitre
-const GROUPES = { '': 'Pilotage', assistant: 'Mon entreprise', applications: 'Écosystème', partenaires: 'Communauté', securite: 'Compte' };
+const GROUPES = { '': 'Pilotage', clients: 'Clients et ventes', assistant: 'Mon entreprise', applications: 'Écosystème', partenaires: 'Communauté', securite: 'Compte' };
 let mesModerations = [], compteurs = {}, auth2 = null;   // auth2 : niveau de connexion (aal1, aal2) et suivant
 // 29/11 : le marketing (Réseaux, Prospection, Rendez-vous, Être trouvé) est parti dans le hub marketing du PC : un seul lien (cahiers/MARKETING.md)
 const HUB = 'http://localhost:4010';
 const estAdmin = () => profil?.role === 'admin';
-const visibles = () => MODULES.filter(([k, , m]) => (estAdmin() || (m && mesModerations.length > 0)) && (k !== 'activite' || window.ACTIVITE?.dispo));   // « Activité » : seulement si commun/central_activite.sql est en base
+const visibles = () => MODULES.filter(([k, , m]) => (estAdmin() || (m && mesModerations.length > 0)) && (k !== 'activite' || window.ACTIVITE?.dispo) && (!['clients', 'prospection', 'relances'].includes(k) || window.CRM?.dispo));   // Clients : seulement si commun/central_crm.sql est en base   // « Activité » : seulement si commun/central_activite.sql est en base
 
 const APP = {
   nom: 'ILO Central', titre: 'ILO Central', accueilConnecte: '#/', sansInscription: true,
   texteConnexion: 'Administration de l’écosystème IloTech : réservée à l’administrateur et aux modérateurs.',
   menu: () => [],
   // « Mes applis » (central_applis.sql) s'insère avant « Mon entreprise » (ou avant « Partenaires » pour un modérateur) ; « Gestion » : la gestion privée (clients, devis, factures…) des entreprises de l'écosystème
-  menuBas: () => { const v = moi ? visibles() : [], premier = v.find(([k]) => ['assistant', 'partenaires'].includes(k))?.[0];
+  menuBas: () => { const v = moi ? visibles() : [], premier = v.find(([k]) => ['clients', 'assistant', 'partenaires'].includes(k))?.[0];
     return v.flatMap(([k, t]) => [...(k === premier ? APPLIS.menu() : []), ['#/' + k, '', t, compteurs[k] || 0],
-      ...(k === 'entreprises' && estAdmin() ? [['./gestion/', '', 'Gestion', 0], [HUB, '', 'Studio<small>Ouvre le Studio (vidéos et publications) sur ce PC</small>', 0]] : [])]); },
+      ...(k === 'entreprises' && estAdmin() ? [['./gestion/', '', 'Devis et factures', 0], [HUB, '', 'Studio<small>Ouvre le Studio (vidéos et publications) sur ce PC</small>', 0]] : [])]); },
   enteteRail: () => '<a class="rail-logo" href="#/">ILO Central</a>',
   apresNav: () => {
     if (!moi) return;
@@ -43,7 +44,8 @@ const APP = {
     mesModerations = (await q(sb.from('moderateurs_univers').select('univers').eq('user_id', moi.id)).catch(() => [])).map(x => x.univers);
     try { auth2 = (await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data || null; } catch (e) { auth2 = null; }
     if (estAdmin() && window.ACTIVITE) await ACTIVITE.sonder();
-    await APPLIS.sonder();   // « Mes applis » : cachée tant que commun/central_applis.sql n'est pas en base
+    await APPLIS.sonder();
+    if (estAdmin() && window.CRM) await CRM.sonder();   // Clients, prospection, relances : cachés tant que commun/central_crm.sql n'est pas en base   // « Mes applis » : cachée tant que commun/central_applis.sql n'est pas en base
   },
   quitter: () => { const a = $('#app'); if (a) a.oninput = a.onsubmit = a.onclick = a.onchange = a.onpointermove = a.onpointerdown = a.onpointerleave = null; },
   pages: {}

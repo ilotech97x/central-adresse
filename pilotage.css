@@ -478,3 +478,33 @@ a.ce-kpi{color:inherit;text-decoration:none}a.ce-kpi:hover{border-color:var(--ac
 .flux-cercle b{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--surface);font-size:24px}
 .flux-h3{margin:14px 0 4px;font-size:15px}.flux-pbs{margin:0;padding-left:20px;display:grid;gap:8px}.flux-pbs li{overflow-wrap:anywhere}.flux-pbs small{display:block;color:var(--texte-2);font-size:13px}
 @media (prefers-reduced-motion:reduce){.flux-point{animation:none}}
+
+/* ---------- Clients, prospection, relances (clients.js, 05/12) ---------- */
+.crm-onglets{margin:-4px 0 14px}
+.crm-af>span:first-child b{margin-left:4px}
+.crm-af .actions{flex-wrap:wrap}
+.crm-filtres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,200px) auto;gap:8px;margin-bottom:8px}
+.crm-fiche-l{color:inherit;text-decoration:none}.crm-fiche-l:hover b,.crm-fiche-l:focus-visible b{text-decoration:underline}
+.crm-droite{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none;text-align:right}
+.crm-tete{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}.crm-tete p{flex-basis:100%;margin:2px 0 0}
+.crm-2col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.crm-2col>div{display:grid;gap:16px;align-content:start;min-width:0}.crm-2col .ctl-carte{margin:0}
+.crm-coord{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.crm-histo{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:640px;overflow:auto}
+.crm-histo li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:start;font-size:14px;padding-bottom:8px;border-bottom:1px solid var(--ligne)}
+.crm-histo small{grid-column:2;color:var(--texte-2);font-size:12px}.crm-h-t{white-space:pre-line;overflow-wrap:anywhere}
+.crm-entonnoir{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),1fr));gap:8px;margin-bottom:16px}
+.crm-etape{display:flex;flex-direction:column;align-items:center;padding:12px 6px;border:1.5px solid var(--ligne);border-radius:12px;background:var(--surface);color:inherit;text-decoration:none;text-align:center}
+.crm-etape b{font-size:24px;line-height:1.1}.crm-etape span{font-size:13px;color:var(--texte-2)}.crm-etape:hover{border-color:var(--lagon)}
+.crm-regles{display:grid;gap:8px}
+.crm-regle{border:1.5px solid var(--ligne);border-radius:12px;padding:0 12px;background:var(--surface)}
+.crm-regle summary{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;cursor:pointer;list-style:none}
+.crm-regle summary::-webkit-details-marker{display:none}
+.crm-regle summary small{display:block;color:var(--texte-2);font-size:13px;font-weight:400}.crm-regle summary>span:last-child{flex:none;text-align:right}
+.crm-regle[open] summary{border-bottom:1px solid var(--ligne);margin-bottom:10px}.crm-regle form{padding-bottom:12px}
+.crm-case{display:flex !important;align-items:center;gap:8px;min-height:44px}.crm-case input{width:20px;height:20px}
+.crm-actions{margin-top:12px;flex-wrap:wrap}
+.crm-regles-txt{margin:12px 0 4px;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.crm-form{margin-top:12px}
+details>summary.btn{list-style:none}details>summary.btn::-webkit-details-marker{display:none}
+@media (max-width:760px){.crm-2col{grid-template-columns:minmax(0,1fr)}.crm-filtres{grid-template-columns:minmax(0,1fr)}}

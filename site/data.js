@@ -205,6 +205,12 @@ const SERVICES = [
     note: 'Séance d’1 h à votre rythme. Cochez les sujets qui vous intéressent.',
     options: [['mail', 'Emails, WhatsApp, appels vidéo', 0, 'Inclus'], ['banque', 'Banque et démarches en ligne', 0, 'Inclus'], ['photos', 'Photos : ranger et partager', 0, 'Inclus'],
       ['arnaques', 'Repérer les arnaques', 0, 'Inclus'], ['ia', 'Découvrir l’intelligence artificielle (ChatGPT…) sans risque', 0, 'Inclus'], ['h2', 'Séance de 2 h au lieu d’1 h', 25], ['carnet', 'Carnet de 5 séances', 99]] },
+  { id: 'demarches', icon: 'doc', nom: 'Démarches en ligne', desc: 'CAF, impôts, Ameli, France Travail, ANTS', base: 29, modes: ['atelier', 'distance', 'site'],
+    note: 'Séance d’1 h : on fait la démarche AVEC vous, sur votre compte, et vous repartez en sachant la refaire. Apportez vos identifiants et vos papiers (ou on crée les comptes ensemble).',
+    compris: ['La démarche faite ensemble, pas à pas', 'Création ou déblocage des comptes (FranceConnect, CAF, Ameli, impôts)', 'Justificatifs photographiés et envoyés', 'Une fiche pour la refaire seul'],
+    pasCompris: ['Frais demandés par l’administration (timbres fiscaux, photos d’identité)'],
+    options: [['comptes', 'Créer ou débloquer mes comptes (FranceConnect, CAF, Ameli, impôts)', 0, 'Inclus'], ['scan', 'Photographier et envoyer mes justificatifs', 0, 'Inclus'],
+      ['long', 'Dossier long : déclaration de revenus, prime d’activité, retraite, logement (30 min de plus)', 15], ['carnet', 'Carnet de 4 séances (25 € la séance)', 71]] },
   { id: 'abonnement', icon: 'repeat', nom: 'Abonnement entretien', desc: 'Suivi mensuel de votre PC', base: 9.9, mensuel: true, modes: ['distance', 'site'],
     note: 'Inclus chaque mois : contrôle de votre PC à distance, suivi de vos sauvegardes et tarif réduit sur les dépannages.',
     options: [['pc2', 'Ordinateur supplémentaire', 4.9], ['visite', 'Visite annuelle à domicile', 5], ['prio', 'Intervention prioritaire', 3]] },
@@ -442,7 +448,7 @@ const CATEGORIES = [
     accroche: 'Téléphone ou tablette cassé, lent ou tout neuf ? On s’en occupe.' },
   { id: 'gaming',    univers: 'info',   nom: 'Gaming',        icon: 'gamepad',    badge: 'zap',        couleur: '#e040fb', services: ['console', 'emulation', 'gamer'],
     accroche: 'Console qui chauffe, PC gamer à monter, jeux rétro : on règle tout.' },
-  { id: 'aide',      univers: 'info',   nom: 'Aide & suivi',  icon: 'users',      badge: 'chat',       couleur: '#f59e0b', services: ['cours', 'seniors', 'abonnement'],
+  { id: 'aide',      univers: 'info',   nom: 'Aide & suivi',  icon: 'users',      badge: 'chat',       couleur: '#f59e0b', services: ['cours', 'seniors', 'demarches', 'abonnement'],
     accroche: 'Apprenez à votre rythme, avec quelqu’un de patient, chez vous.' },
   { id: 'starlink',  univers: 'maison', nom: 'Starlink',      icon: 'satellite',  badge: 'wifi',       couleur: '#94a3b8', services: ['starlink'], nouveau: true,
     accroche: 'Internet rapide partout, même dans les mornes : on installe votre Starlink.' },
@@ -522,7 +528,7 @@ const FAMILLES = [
     services: ['pos', 'maintenance', 'locationpc', 'cloudpro', 'efacture', 'conseil', 'dsi', 'data'] },
   { id: 'suivi', court: 'Formation', nom: 'Formation & suivi', icon: 'users', couleur: '#16a34a',
     desc: 'Cours, accompagnement des seniors, abonnement d’entretien, formation de l’équipe contre les arnaques.',
-    services: ['cours', 'seniors', 'abonnement', 'formation'] }
+    services: ['cours', 'seniors', 'demarches', 'abonnement', 'formation'] }
 ];
 // ---------------------------------------------------------------------------------------------------------------
 // 30/11 : DEUX PÔLES, DEUX CONFIGURATEURS LÉGERS, UNE SEULE SOURCE DE PRIX (SERVICES ci-dessus)
@@ -536,7 +542,7 @@ const SOUS_FAMILLES = {
   maison: [['Sécurité', ['camera', 'alarme']], ['Maison connectée', ['domotique', 'locsaison', 'energie']]],
   cyber: [['Protection', ['antivirus', 'comptes', 'ups']], ['Audit & conformité', ['cyberexpress', 'cyber', 'rgpd']], ['Sauvegarde & continuité', ['sauvegarde', 'cyclone']]],
   pro: [['Commerce & bureau', ['pos', 'locationpc', 'cloudpro']], ['Parc & conseil', ['maintenance', 'conseil', 'dsi', 'data']], ['Obligations', ['efacture']]],
-  suivi: [['Cours & accompagnement', ['cours', 'seniors']], ['Abonnement', ['abonnement']], ['Équipes', ['formation']]]
+  suivi: [['Cours & accompagnement', ['cours', 'seniors', 'demarches']], ['Abonnement', ['abonnement']], ['Équipes', ['formation']]]
 };
 const POLE_DIGITAL = { familles: ['web', 'ia'], services: ['marketing', 'reseaux', 'contenuia', 'siteweb', 'maintweb', 'sitepirate', 'appmobile', 'devsurmesure', 'erp', 'iapro'], lien: '/digital/' };
 const DIGITAL_FAMILLES = [
@@ -595,6 +601,7 @@ const FILTRE_VERS_DIGITAL = { web: '', ia: 'iapro', marketing: 'marketing' };
 const SUGGESTIONS = ['Installer Starlink', 'Mon Wi-Fi ne marche pas', 'Réparer mon ordinateur', 'Installer des caméras', 'Créer mon site', 'Automatiser mon entreprise', 'Préparer ma maison aux cyclones', 'Récupérer mes fichiers'];
 // [formulations (sans accent ni apostrophe), services]. Une formulation est reconnue si ses mots figurent dans la phrase tapée.
 const INTENTIONS = [
+  [['caf', 'impots', 'impot', 'ameli', 'secu', 'france travail', 'pole emploi', 'ants', 'carte grise', 'demarche', 'demarches', 'administratif', 'administration', 'declaration', 'franceconnect', 'prime activite', 'retraite', 'dossier'], ['demarches', 'seniors']],
   [['pc lent', 'ordinateur lent', 'lent', 'lenteur', 'rame', 'ralenti', 'ralentit', 'optimiser', 'optimisation', 'accelerer', 'demarrage lent'], ['boost', 'repair']],
   [['ne demarre', 'ne demarre plus', 'ne sallume', 'ecran noir', 'ecran bleu', 'plantage', 'plante', 'bloque', 'windows', 'reinstaller'], ['repair']],
   [['reparer mon ordinateur', 'reparer ordinateur', 'reparer pc', 'reparer mon pc', 'ordinateur en panne', 'pc en panne', 'ordinateur casse', 'ordinateur', 'ordi', 'pc'], ['repair', 'hwfixe', 'hwportable', 'boost']],
