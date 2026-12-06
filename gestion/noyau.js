@@ -175,7 +175,7 @@ const MENU = () => ROLE === 'employe' ? [['moi', 'Mon espace', null, [['#/moi', 
 function coquille() {
   const h = (location.hash || '#/').split('?')[0], on = p => (p === '#/' ? h === '#/' : h.startsWith(p)) ? 'on' : '';
   document.body.innerHTML = `<div class="app"><aside class="side" id="side" aria-label="Navigation">
-      <a class="marque" href="#/"><img src="img/logo.svg" alt="">${MODE_CENTRAL ? 'Gestion' : 'NEXORA'}</a>${MODE_CENTRAL ? '<a class="it" href="../" id="versCentral">← ILO Central</a>' : ''}
+      <a class="marque" href="#/"><img src="img/logo.svg" alt="">${MODE_CENTRAL ? 'Devis et factures' : 'NEXORA'}</a>${MODE_CENTRAL ? '<a class="it" href="../" id="versCentral">← ILO Central</a>' : ''}
       ${MENU().map(([, g, , l]) => `${g !== 'Accueil' ? `<div class="grp">${g}</div>` : ''}${l.map(([href, t, i]) => `<a class="it ${on(href)}" href="${href}">${icone(i)}${t}</a>`).join('')}`).join('')}
       <div class="bas-side">${esc(profil?.prenom || '')} ${esc(profil?.nom || '')}<br>${esc(ROLES[ROLE] || '')} · <button class="lien" id="deco" style="color:#C9D4E5">Se déconnecter</button>${ABO && ABO_ETAT?.exige ? `<div style="font-size:12px;color:${aboExpire() ? 'var(--ko)' : 'var(--ok)'};margin-top:6px">${aboExpire() ? 'Abonnement expiré' : `Plan ${esc(ABO_ETAT.plan_nom || '')}${ABO_ETAT.fin ? ` · jusqu'au ${date(ABO_ETAT.fin)}` : ''}`}</div>` : ''}</div></aside>
     <div class="main">${ORG?.demo ? `<div class="bandeau-demo">Entreprise de démonstration : les données sont fictives. <a class="btn btn-s" href="#/bienvenue">Créer ma vraie entreprise</a></div>` : ''}${aboExpire() ? `<div class="bandeau-demo" style="background:var(--ko-d);color:var(--ko)">Abonnement expiré : les fonctions sont suspendues jusqu'au renouvellement. Vos données restent conservées.</div>` : ''}
@@ -229,7 +229,7 @@ const chargerModules = () => modulesP || (modulesP = Promise.all(FICHIERS_DIFFER
 }))));
 async function rendre() {
   const h = (location.hash || '#/').split('?')[0], parts = h.split('/').slice(1), nom = parts[0] || '';
-  window.scrollTo(0, 0); document.title = MODE_CENTRAL ? 'ILO Central · Gestion' : 'NEXORA — The Business Operating System';
+  window.scrollTo(0, 0); document.title = MODE_CENTRAL ? 'ILO Central · Devis et factures' : 'NEXORA — The Business Operating System';
   try {
     if (!PRET) { document.body.innerHTML = '<div class="carte-auth"><div class="carte"><h1>NEXORA</h1><p>Ouverture très bientôt.</p></div></div>'; return; }
     if (MODE_CENTRAL && NX.garde) { const g = NX.garde(nom); if (g) return await g; }   // accès réservé à l'administrateur (mode.js)

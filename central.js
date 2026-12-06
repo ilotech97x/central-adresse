@@ -43,7 +43,7 @@ window.CENTRAL = (() => {
     d = d || {};
     if (nbAValider) l.push(['att', `${nbFr(nbAValider)} partenaire${pl(nbAValider)} à valider${res?.propres ? ` <span class="muted">(dont ${nbFr(res.propres)} de vous)</span>` : ''}`, 'Examiner', '#/partenaires']);
     if (res?.signalements) l.push(['ko', `${nbFr(res.signalements)} signalement${pl(res.signalements)} ouvert${pl(res.signalements)}`, 'Traiter', '#/moderation']);
-    if (res?.preuves_contestees) l.push(['ko', `${nbFr(res.preuves_contestees)} preuve${pl(res.preuves_contestees)} de service contestée${pl(res.preuves_contestees)}`, 'Voir', '#/appli/woulib']);
+    if (res?.preuves_contestees) l.push(['ko', `${nbFr(res.preuves_contestees)} preuve${pl(res.preuves_contestees)} de service contestée${pl(res.preuves_contestees)}`, 'Voir', '#/appli/woolib']);
     const nbDem = d.suivi ? Number(d.suivi.a_valider_total || 0) : 0, nbNouv = d.suivi ? (d.suivi.nouvelles || []).length : 0;
     if (nbDem) l.push(['att', `${nbFr(nbDem)} devis ou facture${pl(nbDem)} préparé${pl(nbDem)} par l’assistant à valider`, 'Valider', '#/assistant']);
     if (nbNouv) l.push(['info', `${nbFr(nbNouv)} nouvelle${pl(nbNouv)} demande${pl(nbNouv)} de client`, 'Ouvrir', '#/assistant']);
