@@ -10,9 +10,9 @@ window.CRM = (() => {
   const STATUTS = { nouveau: ['info', 'Nouveau'], a_valider: ['att', 'À valider'], contacte: ['info', 'Contacté'], interesse: ['ok', 'Intéressé'], rdv: ['ok', 'Rendez-vous'],
     devis: ['att', 'Devis'], client: ['ok', 'Client'], sans_reponse: ['gris', 'Sans réponse'], inactif: ['gris', 'Inactif'], perdu: ['gris', 'Perdu'], stop: ['ko', 'Ne plus contacter'] };
   const ST_PARTENAIRE = { nouveau: 'Inscription commencée', a_valider: 'Attend votre validation', client: 'Actif', perdu: 'Refusé', inactif: 'Suspendu' };
-  const SOURCES = { site: 'Site', assistant: 'Assistant (WhatsApp, email)', compte: 'Compte appli', woolib: 'Woolib', sousou: 'Sousou', eventpass: 'EventPass', tropik: 'Tropik',
+  const SOURCES = { site: 'Site', assistant: 'Assistant (WhatsApp, email)', compte: 'Compte appli', woolib: 'Woolib', sousou: 'Sousou', eventpass: 'EventPass', tropik: 'Tropik', lakaynou: 'La Kay Nou', annouparis: 'An Nou Paris',
     nexora: 'NEXORA', prospection: 'Prospection', manuel: 'Ajout à la main' };
-  const APPLIS_F = [['woolib', 'Woolib'], ['sousou', 'Sousou'], ['eventpass', 'EventPass'], ['kaz', 'Kaz An Nou'], ['tropik', 'Tropik'], ['nexora', 'NEXORA'], ['site', 'Site']];
+  const APPLIS_F = [['woolib', 'Woolib'], ['sousou', 'Sousou'], ['eventpass', 'EventPass'], ['kaz', 'Kaz An Nou'], ['tropik', 'Tropik'], ['lakaynou', 'La Kay Nou'], ['annouparis', 'An Nou Paris'], ['nexora', 'NEXORA'], ['site', 'Site']];
   const AF = { appeler: ['ko', 'À appeler'], repondre: ['att', 'Réponse à lire'], traiter: ['att', 'À traiter'], valider: ['att', 'À valider'], valider_email: ['info', 'Email à valider'],
     whatsapp: ['ok', 'WhatsApp prêt'], rappel: ['info', 'Rappel'] };
   const ENVOI = { a_valider: ['att', 'À valider'], attente: ['info', 'En attente'], envoye: ['ok', 'Parti'], erreur: ['ko', 'Échec'], annule: ['gris', 'Annulé'] };
@@ -113,7 +113,7 @@ window.CRM = (() => {
       <label>Activité<input name="activite" maxlength="120" value="${esc(f.activite || '')}"></label>
       <label>Site internet<input name="site" type="url" maxlength="300" placeholder="https://" value="${esc(f.site || '')}"></label>
       <label>Genre<select name="genre" class="champ">${Object.entries(GENRES).map(([k, t]) => `<option value="${k}" ${(f.genre || 'client') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label>Marque<select name="marque" class="champ">${[['ilotech', 'IloTech'], ['woolib', 'Woolib'], ['sousou', 'Sousou'], ['eventpass', 'EventPass'], ['kazannou', 'Kaz An Nou'], ['nexora', 'NEXORA']].map(([k, t]) => `<option value="${k}" ${(f.marque || 'ilotech') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Marque<select name="marque" class="champ">${[['ilotech', 'IloTech'], ['woolib', 'Woolib'], ['sousou', 'Sousou'], ['eventpass', 'EventPass'], ['kazannou', 'Kaz An Nou'], ['lakaynou', 'La Kay Nou'], ['annouparis', 'An Nou Paris'], ['nexora', 'NEXORA']].map(([k, t]) => `<option value="${k}" ${(f.marque || 'ilotech') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="crm-case"><input type="checkbox" name="pro" ${f.pro ? 'checked' : ''}> C’est une entreprise</label></div>
       <label>Notes<textarea name="notes" maxlength="4000">${esc(f.notes || '')}</textarea></label>
       <p class="petit muted">La prospection automatique n’écrit qu’aux entreprises. Un particulier ne reçoit que les suivis de ses propres devis, factures et interventions.</p>

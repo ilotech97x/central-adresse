@@ -6,7 +6,7 @@ window.APPLIS = (() => {
   'use strict';
   // code (celui de la mesure d'audience), nom, adresse de l'appli
   const LISTE = [['woolib', 'Woolib', 'https://woolib.ilo-tech.com/'], ['eventpass', 'EventPass', 'https://ilo-tech.com/pass/'], ['kaz', 'Kaz An Nou', 'https://immo.ilo-tech.com/'], ['sousou', 'Sousou', 'https://sousou.ilo-tech.com/'],
-    ['nexora', 'NEXORA', 'https://ilo-tech.com/nexora/'], ['emploi', 'Travay', 'https://ilo-tech.com/emploi/'], ['tropik', 'Tropik', 'https://ilo-tech.com/tropik/'], ['site', 'Site IloTech', 'https://ilo-tech.com/']];
+    ['nexora', 'NEXORA', 'https://ilo-tech.com/nexora/'], ['emploi', 'Travay', 'https://ilo-tech.com/emploi/'], ['tropik', 'Tropik', 'https://ilo-tech.com/tropik/'], ['lakaynou', 'La Kay Nou', 'https://ilo-tech.com/lakaynou/'], ['annouparis', 'An Nou Paris', 'https://ilo-tech.com/annouparis/'], ['site', 'Site IloTech', 'https://ilo-tech.com/']];
   const UNIVERS_APPLI = { food: 'woolib', move: 'woolib', express: 'woolib', events: 'eventpass', experiences: 'eventpass', living: 'kaz', services: 'kaz', tropik: 'tropik' };
   const MODULES_W = [['maison', 'Plats maison'], ['restaurants', 'Restaurants'], ['courses', 'Courses'], ['commerce', 'Commerce'], ['colis', 'Colis'], ['mobility', 'Trajets']];
   const ETAT_APPLI = { en_ligne: ['ok', 'En ligne'], en_test: ['att', 'En test'], en_projet: ['gris', 'En projet'], en_pause: ['ko', 'En pause'] };
