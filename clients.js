@@ -127,6 +127,12 @@ window.CRM = (() => {
     id ? APP.pages.client(id) : aller('#/client/' + nid);
   });
 
+  // Aperçu de la séquence (crm_sequence_apercu) : rien n'est envoyé ici ; les raisons de blocage sont celles que le robot appliquera.
+  const ETAT_SEQ = { parti: ['ok', 'Parti'], prochain: ['info', 'Prochain'], a_venir: ['gris', 'À venir'] };
+  const sequenceApercu = ap => `<ul class="crm-regles-txt">${(ap.etapes || []).map(e => `<li>${tag(ETAT_SEQ[e.etat] || ['gris', e.etat])} ${esc(e.libelle)}${e.date ? ' · le ' + esc(jourCourt(e.date)) : ''}</li>`).join('')}</ul>
+    ${ap.envoyable ? `<p class="petit muted">${ap.valide_avant ? 'Chaque message vous attend dans « Emails à valider » avant de partir.' : 'Les messages partent seuls (du lundi au vendredi), sauf réponse ou STOP.'} Le texte est composé par le moteur Google au moment de l’envoi.</p>`
+      : `<div class="bandeau att"><span><b>Aucun message ne partira</b> : ${(ap.raisons || []).map(esc).join(' ; ') || 'séquence terminée'}.</span></div>`}`;
+
   // ------------------------------------------------------------ #/client/<id> : la fiche complète
   APP.pages.client = async id => {
     if (!garde('clients')) return;
@@ -135,6 +141,8 @@ window.CRM = (() => {
     let r;
     try { r = await rpc('crm_fiche', { p_id: id }); } catch (err) { return vue(page2('Fiche', 'clients', UI.vide('Fiche introuvable', 'Elle a peut-être été effacée.', { texte: 'Tous les clients', lien: '#/clients' }))); }
     const f = r.fiche, opp = !!f.opposition_le, d = f.donnees || {};
+    let ap = null;   // aperçu de la séquence de prospection (dates prévues et blocages) ; sans effet si la base est plus ancienne
+    if (f.genre === 'prospect') try { ap = await rpc('crm_sequence_apercu', { p_id: id }); } catch (err) { ap = null; }
     const coord = [f.email ? `<a class="btn btn-s" href="mailto:${esc(encodeURIComponent(f.email))}">Écrire</a>` : '', f.telephone ? `<a class="btn btn-s" href="tel:${esc(tel(f.telephone))}">Appeler</a><a class="btn btn-s" href="${esc(wa(f.telephone))}" target="_blank" rel="noopener">WhatsApp</a>` : ''].join('');
     const roles = ['woolib_commerce', 'woolib_chauffeur', 'eventpass_orga', 'tropik_vendeur'].filter(k => d[k]).map(k => `<li>${esc({ woolib_commerce: 'Commerce Woolib', woolib_chauffeur: 'Chauffeur ou livreur Woolib', eventpass_orga: 'Organisateur EventPass', tropik_vendeur: 'Vendeur Tropik' }[k])}${d[k].nom ? ' « ' + esc(d[k].nom) + ' »' : ''} : ${esc(d[k].statut || '')}</li>`).join('');
     const analyse = d.analyse && typeof d.analyse === 'object' && d.analyse.ok !== undefined ? `<p class="petit muted">Site analysé : ${d.analyse.ok ? [d.analyse.mobile === false ? 's’affiche mal sur téléphone' : 'OK sur téléphone', d.analyse.https === false ? 'non sécurisé' : '', d.analyse.annee ? 'mis à jour en ' + esc(d.analyse.annee) : ''].filter(Boolean).join(', ') : 'injoignable'}</p>` : '';
@@ -147,11 +155,12 @@ window.CRM = (() => {
         <div>${carte('Coordonnées', `<ul class="crm-coord">${f.contact_nom ? `<li>${esc(f.contact_nom)}</li>` : ''}${f.email ? `<li>${esc(f.email)}</li>` : ''}${f.telephone ? `<li>${esc(f.telephone)}</li>` : ''}${f.commune ? `<li>${esc(f.commune)}</li>` : ''}${f.activite ? `<li>${esc(f.activite)}</li>` : ''}${/^https?:\/\//i.test(f.site || '') ? `<li><a href="${esc(f.site)}" target="_blank" rel="noopener">${esc(f.site)}</a></li>` : ''}${roles}</ul>
             ${d.email_invalide ? `<p class="petit muted">Adresse refusée par la messagerie : ${esc(d.email_invalide)}</p>` : ''}${analyse}<div class="actions">${coord}</div>
             <details><summary class="btn btn-s">Modifier</summary>${formFiche(f)}</details>`)}
+          ${ap ? carte('Séquence de prospection', sequenceApercu(ap)) : ''}
           ${carte('Suivi', `<form class="f" id="crmStatut"><div class="ctl-grille-f"><label>Statut<select name="statut" class="champ">${Object.entries(STATUTS).map(([k, [, t]]) => `<option value="${k}" ${f.statut === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
               <label>Précision (facultatif)<input name="note" maxlength="300" placeholder="RDV jeudi 10 h…"></label></div><div class="actions"><button class="btn btn-p">Changer le statut</button></div></form>
             <form class="f" id="crmNote"><div class="ctl-grille-f"><label>Noter<select name="genre" class="champ"><option value="appel">Un appel</option><option value="whatsapp">Un message WhatsApp</option><option value="email">Un email</option><option value="rdv">Un rendez-vous</option><option value="note">Une note</option></select></label>
               <label>Ce qui a été dit<input name="texte" required maxlength="1500" placeholder="Rappeler lundi, veut un devis pour 3 postes…"></label></div><div class="actions"><button class="btn">Noter</button></div></form>
-            <form class="f" id="crmDates"><div class="ctl-grille-f"><label>Me rappeler le<input name="prochaine_action" type="date" value="${esc(f.genre === 'prospect' ? '' : f.prochaine_action || '')}"></label>
+            <form class="f" id="crmDates"><div class="ctl-grille-f"><label>${f.genre === 'prospect' ? 'Prochain message au plus tôt le' : 'Me rappeler le'}<input name="prochaine_action" type="date" value="${esc(f.prochaine_action || '')}"></label>
               <label>Pas de message automatique avant le<input name="pause_jusqu_a" type="date" value="${esc(f.pause_jusqu_a || '')}"></label></div><div class="actions"><button class="btn">Enregistrer les dates</button></div></form>
             <div class="actions crm-actions">${f.nx_client_id ? `<a class="btn btn-p" href="${GESTION}#/devis" data-nxorg="${esc(r.org_id)}">Faire un devis ou une facture</a>` : `<button type="button" class="btn btn-p" id="crmConvertir">${f.genre === 'prospect' ? 'Devient client : préparer devis et factures' : 'Préparer devis et factures'}</button>`}
               ${opp ? '' : '<button type="button" class="btn btn-danger" id="crmStop">Ne plus contacter</button>'}</div>`)}
@@ -200,6 +209,10 @@ window.CRM = (() => {
     const etapes = [['nouveau', 'Trouvés'], ['contacte', 'Contactés'], ['interesse', 'Intéressés'], ['rdv', 'Rendez-vous'], ['devis', 'Devis'], ['client', 'Gagnés'], ['sans_reponse', 'Sans réponse'], ['perdu', 'Perdus'], ['stop', 'STOP']];
     const seq = rg.regles.find(x => x.code === 'prospect_sequence') || {};
     const bilan = t.robot?.bilan || {};
+    const parAppli = Object.entries(t.pipeline_par_appli || {}).filter(([a]) => a !== 'sousou');   // Sousou = particuliers : jamais prospectés
+    const studio = Object.entries(t.studio || {}).sort(([a], [b]) => a.localeCompare(b));
+    const blocAppli = parAppli.length ? `<div class="ctl-liste">${parAppli.map(([a, c]) => `<a class="ctl-ligne" href="#/clients?genre=prospect&appli=${esc(a)}"><span><b>${esc((APPLIS_F.find(x => x[0] === a) || [a, a])[1])}</b><small>${etapes.filter(([k]) => c[k]).map(([k, x]) => nbFr(c[k]) + ' ' + x.toLowerCase()).join(' · ')}</small></span></a>`).join('')}</div>` : '<p class="muted">Aucun prospect pour le moment.</p>';
+    const blocStudio = studio.length ? `<div class="ctl-liste">${studio.map(([a, c]) => `<div class="ctl-ligne"><span><b>${esc(c.nom || a)}</b><small>${esc(c.email || 'pas d’adresse')} · ${(c.reseaux || []).length ? esc(c.reseaux.join(', ')) : 'aucun réseau actif'} · ${nbFr(c.publications_24h || 0)} publication${(c.publications_24h || 0) > 1 ? 's' : ''} en 24 h${c.erreurs_24h ? ' · ' + nbFr(c.erreurs_24h) + ' en erreur' : ''}${c.a_valider ? ' · ' + nbFr(c.a_valider) + ' à valider' : ''} · bilan ${esc(ilYa(c.le))}</small></span>${tag(c.actif === false ? ['gris', 'Inactif'] : ['ok', 'Actif'])}</div>`).join('')}</div>` : '<p class="muted">Studio n’a pas encore envoyé son bilan par appli.</p>';
     vue(page2('Prospection', 'prospection', `
       <div class="crm-entonnoir" id="crmEntonnoir">${etapes.map(([k, x]) => `<a class="crm-etape" href="#/clients?genre=prospect&statut=${k}"><b>${nbFr(p[k] || 0)}</b><span>${x}</span></a>`).join('')}</div>
       ${carte('Le robot de prospection', `<form class="f" id="crmRobot"><div class="ctl-grille-f">
@@ -212,6 +225,8 @@ window.CRM = (() => {
           <li>Une réponse arrête tout et la fiche passe « Intéressé » (vous êtes prévenu) ; un STOP ou un refus met l’adresse en liste noire. Jamais de particuliers.</li></ul>
         <p class="petit muted">${t.robot?.dernier_postier ? `Dernier passage du robot ${esc(ilYa(t.robot.dernier_postier))}${bilan.le ? ` : ${nbFr(bilan.envoyes)} email${bilan.envoyes > 1 ? 's' : ''} parti${bilan.envoyes > 1 ? 's' : ''}, ${nbFr(bilan.reponses)} réponse${bilan.reponses > 1 ? 's' : ''}, ${nbFr(bilan.echecs)} échec${bilan.echecs > 1 ? 's' : ''}` : ''}.`
           : '<b>Le robot n’est pas encore branché</b> : il faut recoller le moteur Google et lancer « installerCentral » (A-FAIRE.txt).'} ${nbFr(t.prospection_7j)} emails de prospection en 7 jours.</p>`)}
+      ${carte('Prospects par appli', blocAppli + '<p class="petit muted">Sousou n’apparaît pas : ses membres sont des particuliers, jamais prospectés.</p>')}
+      ${carte('Studio, compte par appli', blocStudio + '<p class="petit muted">Bilan envoyé chaque heure par Studio (réseaux actifs, publications des 24 h).</p>')}
       ${carte(`Réponses et emails à valider · ${nbFr(af.length)}`, blocAFaire(af) + (af.some(x => x.genre === 'valider_email') ? '<div class="actions"><button type="button" class="btn btn-p" id="crmToutValider">Tout valider</button></div>' : ''))}
       ${carte('Ajouter des entreprises', `<p>Le robot en trouve tout seul. Pour en ajouter vous-même : <a href="#/clients">Clients › Ajouter une fiche</a> (genre « Prospect »), ou la <a href="outils/prospection.html">recherche avancée</a> (journal officiel, annuaire des entreprises, carte).</p>
         <p class="petit muted">Listes noire et blanche : <a href="#/relances">Relances automatiques</a>.</p>`)}`,
