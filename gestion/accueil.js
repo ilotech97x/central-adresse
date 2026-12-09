@@ -40,6 +40,7 @@ function formAuth(id, titre, champs, bouton, bas) {
 const apresConnexion = async () => {
   await chargerSession();
   const j = sessionStorage.getItem('nxInvitation'); if (j) { sessionStorage.removeItem('nxInvitation'); return aller('#/invitation/' + j); }
+  const mj = lire('nxModele'); if (mj && ORG) { ecrire('nxModele', null); return aller('#/modele/' + mj); }   // modèle reçu d'un partenaire (modeles.js)
   aller(ORG ? '#/' : '#/bienvenue');
 };
 NX.publiques.connexion = async () => {

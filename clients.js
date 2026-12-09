@@ -4,11 +4,11 @@
    (page, carte, esc, nbFr, ilYa, jourCourt, garde, majCompteurs…) ; tout le code neuf est dans cette IIFE (CSP : aucun JS en ligne). */
 window.CRM = (() => {
   'use strict';
-  let dispo = false;
+  let dispo = false, dispo2 = false;   // dispo2 : commun/central_crm2.sql installé (mémoire des lieux, suivi des factures)
   const GESTION = './gestion/';
   const GENRES = { prospect: 'Prospect', client: 'Client', partenaire: 'Partenaire' };
   const STATUTS = { nouveau: ['info', 'Nouveau'], a_valider: ['att', 'À valider'], contacte: ['info', 'Contacté'], interesse: ['ok', 'Intéressé'], rdv: ['ok', 'Rendez-vous'],
-    devis: ['att', 'Devis'], client: ['ok', 'Client'], sans_reponse: ['gris', 'Sans réponse'], inactif: ['gris', 'Inactif'], perdu: ['gris', 'Perdu'], stop: ['ko', 'Ne plus contacter'] };
+    devis: ['att', 'Devis'], doublon: ['gris', 'Doublon'], client: ['ok', 'Client'], sans_reponse: ['gris', 'Sans réponse'], inactif: ['gris', 'Inactif'], perdu: ['gris', 'Perdu'], stop: ['ko', 'Ne plus contacter'], doublon: ['gris', 'Doublon : déjà contacté ailleurs'] };
   const ST_PARTENAIRE = { nouveau: 'Inscription commencée', a_valider: 'Attend votre validation', client: 'Actif', perdu: 'Refusé', inactif: 'Suspendu' };
   const SOURCES = { site: 'Site', assistant: 'Assistant (WhatsApp, email)', compte: 'Compte appli', woolib: 'Woolib', sousou: 'Sousou', eventpass: 'EventPass', tropik: 'Tropik', lakaynou: 'La Kay Nou', annouparis: 'An Nou Paris',
     nexora: 'NEXORA', prospection: 'Prospection', manuel: 'Ajout à la main' };
@@ -20,7 +20,11 @@ window.CRM = (() => {
     inscription: 'Inscription', demande: 'Demande', devis: 'Devis', facture: 'Facture', systeme: 'Robot' };
   const MODES = { auto: 'Automatique : le robot écrit seul (15 par jour au plus)', validation: 'Validation : le robot prépare, vous validez', arret: 'Arrêtée' };
 
-  const sonder = async () => { try { dispo = Number(await q(sb.rpc('crm_version'))) >= 1; } catch (e) { dispo = false; } return dispo; };
+  const sonder = async () => {
+    try { dispo = Number(await q(sb.rpc('crm_version'))) >= 1; } catch (e) { dispo = false; }
+    try { dispo2 = dispo && Number(await q(sb.rpc('crm2_version'))) >= 1; } catch (e) { dispo2 = false; }
+    return dispo;
+  };
   const rpc = (f, a) => q(sb.rpc(f, a || {}));
   const tag = ([ton, t]) => `<span class="tag ${ton}">${esc(t)}</span>`;
   const statutTag = f => f.genre === 'partenaire' && ST_PARTENAIRE[f.statut] ? tag([STATUTS[f.statut]?.[0] || 'gris', ST_PARTENAIRE[f.statut]]) : tag(STATUTS[f.statut] || ['gris', f.statut]);
@@ -28,7 +32,7 @@ window.CRM = (() => {
   const wa = (t, msg) => { let d = tel(t).replace(/^\+/, ''); if (/^0\d{9}$/.test(d)) d = (/^0(69|59)/.test(d) ? '596' : '33') + d.slice(1); return `https://wa.me/${d}${msg ? '?text=' + encodeURIComponent(msg) : ''}`; };
   const quand = d => d ? (String(d).length <= 10 ? jourCourt(d) : ilYa(d)) : '—';
   const INSTALLER = '<div class="bandeau att"><span><b>Clients et relances ne sont pas encore installés.</b> La base doit recevoir <b>source\\commun\\central_crm.sql</b> (demandez « ok installe la base Central clients »), puis rechargez la page.</span></div>';
-  const entete = actif => `<nav class="puces crm-onglets" aria-label="Clients">${[['clients', 'Clients'], ['prospection', 'Prospection'], ['relances', 'Relances automatiques']].map(([k, t]) =>
+  const entete = actif => `<nav class="puces crm-onglets" aria-label="Clients">${[['clients', 'Clients'], ['prospection', 'Prospection'], ['relances', 'Relances automatiques'], ...(dispo2 ? [['facturation', 'Suivi des factures']] : [])].map(([k, t]) =>
     `<a href="#/${k}" class="${k === actif ? 'on' : ''}"${k === actif ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
   const page2 = (titre, actif, corps, droite = '') => page(titre, entete(actif) + corps, droite);
   const occupe = async (bouton, fn) => { if (bouton) bouton.disabled = true; try { await fn(); } catch (err) { toast(erreur(err), true); } finally { if (bouton) bouton.disabled = false; } };
@@ -155,6 +159,7 @@ window.CRM = (() => {
         <div>${carte('Coordonnées', `<ul class="crm-coord">${f.contact_nom ? `<li>${esc(f.contact_nom)}</li>` : ''}${f.email ? `<li>${esc(f.email)}</li>` : ''}${f.telephone ? `<li>${esc(f.telephone)}</li>` : ''}${f.commune ? `<li>${esc(f.commune)}</li>` : ''}${f.activite ? `<li>${esc(f.activite)}</li>` : ''}${/^https?:\/\//i.test(f.site || '') ? `<li><a href="${esc(f.site)}" target="_blank" rel="noopener">${esc(f.site)}</a></li>` : ''}${roles}</ul>
             ${d.email_invalide ? `<p class="petit muted">Adresse refusée par la messagerie : ${esc(d.email_invalide)}</p>` : ''}${analyse}<div class="actions">${coord}</div>
             <details><summary class="btn btn-s">Modifier</summary>${formFiche(f)}</details>`)}
+          ${dispo2 ? carte('Mémoire : cette entreprise a-t-elle déjà été contactée ?', '<div id="crmMemoire" aria-live="polite"><p class="muted">Chargement…</p></div>') : ''}
           ${ap ? carte('Séquence de prospection', sequenceApercu(ap)) : ''}
           ${carte('Suivi', `<form class="f" id="crmStatut"><div class="ctl-grille-f"><label>Statut<select name="statut" class="champ">${Object.entries(STATUTS).map(([k, [, t]]) => `<option value="${k}" ${f.statut === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
               <label>Précision (facultatif)<input name="note" maxlength="300" placeholder="RDV jeudi 10 h…"></label></div><div class="actions"><button class="btn btn-p">Changer le statut</button></div></form>
@@ -164,14 +169,16 @@ window.CRM = (() => {
               <label>Pas de message automatique avant le<input name="pause_jusqu_a" type="date" value="${esc(f.pause_jusqu_a || '')}"></label></div><div class="actions"><button class="btn">Enregistrer les dates</button></div></form>
             <div class="actions crm-actions">${f.nx_client_id ? `<a class="btn btn-p" href="${GESTION}#/devis" data-nxorg="${esc(r.org_id)}">Faire un devis ou une facture</a>` : `<button type="button" class="btn btn-p" id="crmConvertir">${f.genre === 'prospect' ? 'Devient client : préparer devis et factures' : 'Préparer devis et factures'}</button>`}
               ${opp ? '' : '<button type="button" class="btn btn-danger" id="crmStop">Ne plus contacter</button>'}</div>`)}
-          ${docs ? carte('Devis et factures', `<div class="ctl-liste">${docs}</div>`) : ''}</div>
+          ${!dispo2 && docs ? carte('Devis et factures', `<div class="ctl-liste">${docs}</div>`) : ''}</div>
         <div>${carte('Historique', r.historique.length ? `<ol class="crm-histo">${r.historique.map(h => `<li><span class="tag ${h.auteur === 'client' ? 'ok' : h.auteur === 'equipe' ? 'info' : 'gris'}">${esc(HIST[h.genre] || h.genre)}</span> <span class="crm-h-t">${esc(h.texte)}</span><small>${esc(fmt(h.quand, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }, 'America/Martinique'))}</small></li>`).join('')}</ol>` : '<p class="muted">Rien pour l’instant.</p>')}
           ${r.envois.length ? carte('Messages automatiques', `<div class="ctl-liste">${r.envois.map(e => `<div class="ctl-ligne"><span><b>${esc(e.titre || e.regle)}</b><small>${esc(e.canal === 'whatsapp' ? 'WhatsApp' : 'Email')} · ${esc(e.sujet || (e.modele ? 'message de prospection, composé par le robot' : ''))} · ${esc(quand(e.envoye_le || e.du_le))}${e.erreur ? ' · ' + esc(e.erreur) : ''}</small></span>
               <span class="actions">${tag(ENVOI[e.statut] || ['gris', e.statut])}${e.statut === 'a_valider' ? `<button type="button" class="btn btn-s btn-p" data-envoyer="${esc(e.id)}">Envoyer</button>` : ''}${['attente', 'a_valider'].includes(e.statut) && e.canal !== 'whatsapp' ? `<button type="button" class="btn btn-s" data-ecarter="${esc(e.id)}">Annuler</button>` : ''}
               ${e.canal === 'whatsapp' && e.statut === 'attente' ? `<a class="btn btn-s btn-p" href="${esc(wa(e.destinataire, e.corps))}" target="_blank" rel="noopener" data-wa="1">WhatsApp</a><button type="button" class="btn btn-s" data-fait="${esc(e.id)}">C’est envoyé</button>` : ''}</span></div>`).join('')}</div>`) : ''}</div>
-      </div>`, '<div class="ctl-droite"><a class="btn btn-s" href="#/clients">Tous les clients</a></div>'));
+      </div>
+      ${dispo2 ? carte('Devis et factures', '<div id="crmFactu" aria-live="polite"><p class="muted">Chargement…</p></div>') : ''}`, '<div class="ctl-droite"><a class="btn btn-s" href="#/clients">Tous les clients</a></div>'));
     const recharger = () => APP.pages.client(id);
     brancherActions(recharger);
+    if (dispo2) { chargerMemoire(id); chargerFactu(id, recharger); }
     const clic = $('#app').onclick;
     $('#app').onclick = async e => {
       if (e.target.closest('#crmStop')) {
@@ -206,7 +213,7 @@ window.CRM = (() => {
     let t, rg;
     try { [t, rg] = await Promise.all([rpc('crm_tableau'), rpc('crm_regles_liste')]); } catch (err) { return vue(page2('Prospection', 'prospection', UI.erreur('Impossible de charger la prospection. ' + erreur(err)))); }
     const p = t.pipeline || {}, r = t.reglages || {}, af = (t.a_faire || []).filter(x => ['valider_email'].includes(x.genre) || (x.genre === 'appeler' && x.texte.startsWith('A répondu')));
-    const etapes = [['nouveau', 'Trouvés'], ['contacte', 'Contactés'], ['interesse', 'Intéressés'], ['rdv', 'Rendez-vous'], ['devis', 'Devis'], ['client', 'Gagnés'], ['sans_reponse', 'Sans réponse'], ['perdu', 'Perdus'], ['stop', 'STOP']];
+    const etapes = [['nouveau', 'Trouvés'], ['doublon', 'Doublons'], ['contacte', 'Contactés'], ['interesse', 'Intéressés'], ['rdv', 'Rendez-vous'], ['devis', 'Devis'], ['client', 'Gagnés'], ['sans_reponse', 'Sans réponse'], ['perdu', 'Perdus'], ['stop', 'STOP']];
     const seq = rg.regles.find(x => x.code === 'prospect_sequence') || {};
     const bilan = t.robot?.bilan || {};
     const parAppli = Object.entries(t.pipeline_par_appli || {}).filter(([a]) => a !== 'sousou');   // Sousou = particuliers : jamais prospectés
@@ -225,6 +232,7 @@ window.CRM = (() => {
           <li>Une réponse arrête tout et la fiche passe « Intéressé » (vous êtes prévenu) ; un STOP ou un refus met l’adresse en liste noire. Jamais de particuliers.</li></ul>
         <p class="petit muted">${t.robot?.dernier_postier ? `Dernier passage du robot ${esc(ilYa(t.robot.dernier_postier))}${bilan.le ? ` : ${nbFr(bilan.envoyes)} email${bilan.envoyes > 1 ? 's' : ''} parti${bilan.envoyes > 1 ? 's' : ''}, ${nbFr(bilan.reponses)} réponse${bilan.reponses > 1 ? 's' : ''}, ${nbFr(bilan.echecs)} échec${bilan.echecs > 1 ? 's' : ''}` : ''}.`
           : '<b>Le robot n’est pas encore branché</b> : il faut recoller le moteur Google et lancer « installerCentral » (A-FAIRE.txt).'} ${nbFr(t.prospection_7j)} emails de prospection en 7 jours.</p>`)}
+      ${dispo2 ? carte('Envoyés : quelle prospection, par qui, depuis quel compte', '<div id="crmEnvoyes" aria-live="polite"><p class="muted">Chargement…</p></div>') : ''}
       ${carte('Prospects par appli', blocAppli + '<p class="petit muted">Sousou n’apparaît pas : ses membres sont des particuliers, jamais prospectés.</p>')}
       ${carte('Studio, compte par appli', blocStudio + '<p class="petit muted">Bilan envoyé chaque heure par Studio (réseaux actifs, publications des 24 h).</p>')}
       ${carte(`Réponses et emails à valider · ${nbFr(af.length)}`, blocAFaire(af) + (af.some(x => x.genre === 'valider_email') ? '<div class="actions"><button type="button" class="btn btn-p" id="crmToutValider">Tout valider</button></div>' : ''))}
@@ -232,6 +240,7 @@ window.CRM = (() => {
         <p class="petit muted">Listes noire et blanche : <a href="#/relances">Relances automatiques</a>.</p>`)}`,
       `<div class="ctl-droite"><button type="button" class="btn btn-s" id="crmLancer">Mettre à jour maintenant</button></div>`));
     brancherActions(() => APP.pages.prospection());
+    if (dispo2) chargerEnvoyes();
     $('#app').onsubmit = async e => {
       e.preventDefault();
       const fo = e.target;
@@ -262,6 +271,7 @@ window.CRM = (() => {
     vue(page2('Relances automatiques', 'relances', `
       <p class="muted">Le robot relance à votre place : prospects, devis et factures, inscriptions pas terminées, avis, anciens clients. Garde-fous : jamais deux messages à la même personne en moins de 3 jours, STOP et liste noire respectés partout, pas d’email le dimanche ni la nuit.</p>
       ${carte('Les règles', `<div class="crm-regles">${rg.regles.map(regle).join('')}</div>`)}
+      ${dispo2 ? carte('Mémoire des lieux et comptes d’envoi', '<div id="crmReglages2"></div>') : ''}
       ${carte('Liens utilisés dans les messages', `<form class="f" id="crmLiens"><div class="ctl-grille-f">
           <label>Lien « Laisser un avis » de votre fiche Google<input name="avis_url" type="url" placeholder="https://g.page/r/…/review" value="${esc(r.avis_url || '')}"></label>
           <label>Lien pour prendre rendez-vous<input name="lien_rdv" type="url" required value="${esc(r.lien_rdv || 'https://ilo-tech.com/')}"></label></div>
@@ -277,6 +287,7 @@ window.CRM = (() => {
       `<div class="ctl-droite"><button type="button" class="btn btn-s" id="crmLancer">Calculer les relances maintenant</button></div>`));
     const recharger = () => APP.pages.relances();
     brancherActions(recharger);
+    if (dispo2) formReglages2(r, recharger);
     const clic = $('#app').onclick;
     $('#app').onclick = async e => {
       const b = e.target.closest('[data-retirer]');
@@ -295,10 +306,188 @@ window.CRM = (() => {
     };
   };
 
+  // ============================================================ suite du CRM (09/12/2026, commun/central_crm2.sql)
+  // Prospection tracée et mémoire des lieux ; suivi de facturation. Tout est construit par DOM (textContent) : aucune donnée n'entre par innerHTML.
+  const h = (nom, att, ...enfants) => {
+    const el = document.createElement(nom);
+    for (const [k, v] of Object.entries(att || {})) { if (v === false || v == null) continue; if (k === 'texte') el.textContent = v; else if (k in el && k !== 'list') try { el[k] = v; } catch (e) { el.setAttribute(k, v); } else el.setAttribute(k, v); }
+    for (const e of enfants.flat()) if (e != null && e !== false) el.append(e);
+    return el;
+  };
+  const tagEl = ([ton, t]) => h('span', { className: 'tag ' + ton, texte: t });
+  const lienEl = (href, t, cls) => h('a', { href, className: cls || '', texte: t });
+  const eur = n => Number(n || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  const jourLong = d => d ? fmt(d, { day: 'numeric', month: 'short', year: 'numeric' }, 'America/Martinique') : '—';
+  const heureLong = d => d ? fmt(d, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, 'America/Martinique') : '—';
+  const ETAT_F = { brouillon: ['gris', 'Brouillon'], a_payer: ['info', 'À payer'], en_retard: ['ko', 'En retard'], partielle: ['att', 'Payée partiellement'], payee: ['ok', 'Payée'], annulee: ['gris', 'Annulée'], avoir: ['info', 'Avoir'] };
+  const ST_DEVIS = { brouillon: ['gris', 'Brouillon'], envoye: ['att', 'Envoyé, sans réponse'], accepte: ['ok', 'Accepté'], refuse: ['ko', 'Refusé'], expire: ['gris', 'Expiré'] };
+  const ST_ENVOI2 = { envoye: ['ok', 'Envoyé'], erreur: ['ko', 'Erreur'], annule: ['gris', 'Annulé'] };
+  const MOTIF = { repos: 'le lieu a été contacté il y a peu (repos en cours)', limite: '2 personnes de cette entreprise ont déjà été contactées', jamais: 'STOP, refus ou liste noire : jamais de message' };
+  const MOYENS = { virement: 'Virement', carte: 'Carte', especes: 'Espèces', cheque: 'Chèque', prelevement: 'Prélèvement', autre: 'Autre' };
+  const tableau = (legende, entetes, lignes, vide) => {
+    if (!lignes.length) return h('p', { className: 'muted', texte: vide });
+    return h('div', { className: 'crm-table-zone', role: 'region', tabIndex: 0, 'aria-label': legende },
+      h('table', { className: 'crm-table' }, h('caption', { className: 'cache-visuel', texte: legende }),
+        h('thead', {}, h('tr', {}, entetes.map(t => h('th', { scope: 'col', texte: t })))),
+        h('tbody', {}, lignes.map(l => h('tr', {}, l.map(c => h('td', {}, c)))))));
+  };
+  const champ = (libelle, input) => h('label', {}, libelle, input);
+  const kpiEl = (titre, valeur, sous, ton) => h('div', { className: 'ctl-kpi' + (ton ? ' crm-kpi-' + ton : '') }, h('span', { texte: titre }), h('b', { texte: valeur }), h('small', { texte: sous || '' }));
+  const messageErreur = (zone, err, txt) => { zone.replaceChildren(h('p', { className: 'muted', texte: txt + ' ' + erreur(err) })); };
+
+  // ---------------------------------------------- #/prospection : section « Envoyés »
+  const chargerEnvoyes = async () => {
+    const zone = $('#crmEnvoyes'); if (!zone) return;
+    const filtres = { p_expediteur: null, p_marque: null, p_du: null, p_au: null, p_tout: false };
+    const afficher = async () => {
+      let r;
+      try { r = await rpc('crm_envois_suivi', { ...filtres, p_limite: 200 }); } catch (err) { return messageErreur(zone, err, 'Impossible de charger les envois.'); }
+      const sel = (nom, lib, vals, cur) => h('select', { name: nom, className: 'champ', 'aria-label': lib }, h('option', { value: '', texte: lib }), vals.map(v => h('option', { value: v, texte: v, selected: v === cur })));
+      const fo = h('form', { className: 'crm-filtres-env', role: 'search', 'aria-label': 'Filtrer les envois' },
+        sel('expediteur', 'Tous les comptes', r.expediteurs || [], filtres.p_expediteur), sel('marque', 'Toutes les marques', r.marques || [], filtres.p_marque),
+        champ('Du', h('input', { name: 'du', type: 'date', className: 'champ', value: filtres.p_du || '' })), champ('Au', h('input', { name: 'au', type: 'date', className: 'champ', value: filtres.p_au || '' })),
+        h('label', { className: 'crm-case' }, h('input', { type: 'checkbox', name: 'tout', checked: filtres.p_tout }), ' Aussi les relances clients'),
+        h('button', { className: 'btn', texte: 'Filtrer' }));
+      fo.addEventListener('submit', ev => {
+        ev.preventDefault();
+        Object.assign(filtres, { p_expediteur: fo.expediteur.value || null, p_marque: fo.marque.value || null, p_du: fo.du.value || null, p_au: fo.au.value || null, p_tout: fo.tout.checked });
+        afficher();
+      });
+      const compteurs = r.compteurs || [];
+      const cpt = compteurs.length ? tableau('Messages envoyés par compte', ['Compte d’envoi', 'Aujourd’hui', '7 jours', '30 jours', 'Erreurs (7 j)'],
+        compteurs.map(c => [c.expediteur, nbFr(c.aujourd_hui), nbFr(c.sept_jours), nbFr(c.trente_jours), nbFr(c.erreurs_7j)]), '') : h('p', { className: 'muted', texte: 'Aucun message envoyé pour le moment.' });
+      const lignes = (r.lignes || []).map(l => [heureLong(l.quand), l.fiche_id ? lienEl('#/client/' + l.fiche_id, l.nom || 'Fiche') : (l.nom || '—'), l.marque || '—', l.etape || '—', l.expediteur || 'inconnu',
+        l.par || 'Robot', h('span', {}, tagEl(ST_ENVOI2[l.statut] || ['gris', l.statut]), l.erreur ? h('small', { texte: ' ' + l.erreur }) : null)]);
+      zone.replaceChildren(cpt, fo,
+        tableau('Messages envoyés, en erreur ou annulés', ['Date', 'Entreprise', 'Marque', 'Étape', 'Compte d’envoi', 'Par qui', 'Statut'], lignes, 'Aucun envoi ne correspond à ces filtres.'),
+        h('p', { className: 'petit muted', texte: 'Par qui : « Robot » = envoi automatique ; sinon le membre de l’équipe qui a validé ou envoyé à la main. Un lieu déjà contacté ne reçoit pas de nouveau 1er message avant la fin du repos (réglages : Relances automatiques).' }));
+    };
+    await afficher();
+  };
+
+  // ---------------------------------------------- #/relances : réglages de la mémoire et des comptes d'envoi
+  const formReglages2 = (r, recharger) => {
+    const zone = $('#crmReglages2'); if (!zone) return;
+    const exp = Object.entries(r.expediteurs || {}).map(([k, v]) => k + ' = ' + v).join('\n');
+    const fo = h('form', { className: 'f', id: 'crmMemReglages' }, h('div', { className: 'ctl-grille-f' },
+      champ('Repos d’un lieu (jours) : pas de nouveau 1er message avant', h('input', { name: 'repos', type: 'number', min: 1, max: 3650, required: true, value: r.repos_lieu_jours ?? 180 })),
+      champ('Messages par jour et par compte d’envoi', h('input', { name: 'par', type: 'number', min: 0, max: 80, required: true, value: r.par_jour_expediteur ?? 15 }))),
+      champ('Compte d’envoi de chaque marque (une ligne : marque = adresse)', h('textarea', { name: 'exp', rows: 4, maxLength: 800, value: exp, placeholder: 'ilotech = contact@ilo-tech.com' })),
+      h('p', { className: 'petit muted', texte: 'Une entreprise déjà contactée par n’importe quel compte ne reçoit plus de 1er message avant la fin du repos ; seulement des relances. Au plus 2 personnes par entreprise. STOP et refus : jamais.' }),
+      h('div', { className: 'actions' }, h('button', { className: 'btn btn-p', texte: 'Enregistrer' })));
+    fo.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const map = {};
+      for (const ligne of fo.exp.value.split('\n')) { const m = ligne.match(/^\s*([a-z0-9]{2,30})\s*=\s*(\S+)\s*$/i); if (m) map[m[1].toLowerCase()] = m[2]; else if (ligne.trim()) return toast('Ligne non comprise : « ' + ligne.trim() + ' ». Écrivez marque = adresse.', true); }
+      occupe(fo.querySelector('button'), async () => {
+        await rpc('crm_reglages_enregistrer', { p: { repos_lieu_jours: Number(fo.repos.value), par_jour_expediteur: Number(fo.par.value), expediteurs: map } });
+        toast('Réglages enregistrés.'); recharger();
+      });
+    });
+    zone.replaceChildren(fo);
+  };
+
+  // ---------------------------------------------- #/client/<id> : encadré « Mémoire »
+  const chargerMemoire = async id => {
+    const zone = $('#crmMemoire'); if (!zone) return;
+    let m;
+    try { m = await rpc('crm_fiche_memoire', { p_id: id }); } catch (err) { return messageErreur(zone, err, 'Mémoire indisponible.'); }
+    const autres = (m.contacts || []).filter(c => !c.soi), soi = (m.contacts || []).find(c => c.soi), ctl = m.controle || {};
+    const qui = c => `le ${jourLong(c.premier_le)} par ${c.expediteur || 'un compte inconnu'}${c.par ? ' (envoyé par ' + c.par + ')' : ''}${c.marque ? ' · marque ' + c.marque : ''}`;
+    const el = [];
+    if (m.origine) el.push(h('div', { className: 'bandeau att' }, h('span', {}, h('b', { texte: 'Doublon : ' }), `pas de nouveau 1er message (${MOTIF[m.origine.motif] || 'déjà contacté'}). Les relances continuent sur la fiche d’origine : `, m.origine.id ? lienEl('#/client/' + m.origine.id, m.origine.nom || 'fiche d’origine') : '')));
+    if (soi) el.push(h('p', { texte: `Cette fiche : 1er message ${qui(soi)} · ${nbFr(soi.messages)} message${soi.messages > 1 ? 's' : ''}.` }));
+    if (autres.length) el.push(h('ul', { className: 'crm-coord' }, autres.map(c => h('li', {}, `Même entreprise déjà contactée ${qui(c)}, fiche `, lienEl('#/client/' + c.fiche_id, c.nom || 'fiche'), ` · ${nbFr(c.messages)} message${c.messages > 1 ? 's' : ''}`, c.stop ? [' ', tagEl(['ko', 'STOP'])] : null))));
+    else if (!soi) el.push(h('p', { className: 'muted', texte: 'Cette entreprise n’a jamais reçu de message de prospection.' }));
+    if (ctl.bloque && !m.origine) el.push(h('p', {}, tagEl(['att', 'Nouveau 1er message refusé']), ' ' + (MOTIF[ctl.motif] || '') + (ctl.repos_jusqu_a && ctl.motif === 'repos' ? ' jusqu’au ' + jourLong(ctl.repos_jusqu_a) : '') + '.'));
+    if ((m.doublons || []).length) el.push(h('div', {}, h('b', { texte: 'Fiches en doublon liées' }), h('ul', { className: 'crm-coord' }, m.doublons.map(d => h('li', {}, lienEl('#/client/' + d.id, d.nom), ' · ' + (MOTIF[d.motif] || ''))))));
+    zone.replaceChildren(...el);
+  };
+
+  // ---------------------------------------------- #/client/<id> : « Devis et factures » et carnets
+  const formCarnet = (id, entreprises, apres) => {
+    const fo = h('form', { className: 'f crm-form', id: 'crmCarnet' }, h('div', { className: 'ctl-grille-f' },
+      champ('Entreprise qui a écrit la page', h('select', { name: 'org_id', className: 'champ', required: true }, entreprises.map(e => h('option', { value: e.org_id, texte: e.nom })))),
+      champ('Carnet (ex. Carnet 3)', h('input', { name: 'carnet', required: true, maxLength: 60 })), champ('Page ou numéro', h('input', { name: 'page', maxLength: 40 })),
+      champ('Date', h('input', { name: 'date', type: 'date' })), champ('Objet', h('input', { name: 'objet', maxLength: 200 })),
+      champ('Montant (€)', h('input', { name: 'montant', type: 'number', min: 0, step: '0.01', required: true, inputMode: 'decimal' })),
+      champ('Moyen de paiement', h('select', { name: 'moyen', className: 'champ' }, h('option', { value: '', texte: '—' }), Object.entries(MOYENS).map(([k, t]) => h('option', { value: k, texte: t })))),
+      champ('Photo de la page (adresse https, facultatif)', h('input', { name: 'photo_url', type: 'url', maxLength: 300, placeholder: 'https://' })),
+      h('label', { className: 'crm-case' }, h('input', { type: 'checkbox', name: 'paye' }), ' Déjà payé')),
+      champ('Notes', h('textarea', { name: 'notes', maxLength: 2000 })), h('div', { className: 'actions' }, h('button', { className: 'btn btn-p', texte: 'Ajouter cette page' })));
+    fo.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const v = k => fo.elements[k].value.trim();
+      occupe(fo.querySelector('button'), async () => {
+        await rpc('crm_carnet_ajouter', { p_fiche: id, p: { org_id: v('org_id'), carnet: v('carnet'), page: v('page'), date: v('date'), objet: v('objet'), montant: Number(v('montant')), paye: fo.elements.paye.checked, moyen: v('moyen'), photo_url: v('photo_url'), notes: v('notes') } });
+        toast('Page de carnet ajoutée.'); apres();
+      });
+    });
+    return h('details', { className: 'crm-carnet-ajout' }, h('summary', { className: 'btn', texte: 'Ajouter une page de carnet' }), fo);
+  };
+  const chargerFactu = async (id, apres) => {
+    const zone = $('#crmFactu'); if (!zone) return;
+    let r;
+    try { r = await rpc('crm_fiche_facturation', { p_id: id }); } catch (err) { return messageErreur(zone, err, 'Suivi de facturation indisponible.'); }
+    const t = r.totaux || {}, el = [];
+    el.push(h('div', { className: 'ctl-kpis crm-kpis-fact' }, kpiEl('Facturé', eur(t.facture), 'factures et carnets'), kpiEl('Encaissé', eur(t.encaisse), ''), kpiEl('Reste dû', eur(t.reste_du), `${nbFr(t.en_retard?.nb)} en retard : ${eur(t.en_retard?.montant)}`, t.en_retard?.nb ? 'ko' : ''),
+      kpiEl('Devis en attente', nbFr(t.devis_en_attente?.nb), eur(t.devis_en_attente?.montant)), kpiEl('Acceptés, pas facturés', nbFr(t.devis_acceptes_non_factures?.nb), eur(t.devis_acceptes_non_factures?.montant), t.devis_acceptes_non_factures?.nb ? 'att' : '')));
+    const doc = (numero, lien) => lien ? h('a', { href: lien, target: '_blank', rel: 'noopener', texte: numero || 'Document' }) : (numero || '—');
+    el.push(h('h3', { className: 'crm-h3', texte: 'Devis' }), tableau('Devis', ['Numéro', 'Entreprise', 'Objet', 'Date', 'Total', 'Statut', 'Facture liée'],
+      (r.devis || []).map(d => [doc(d.numero, d.lien), d.entreprise, d.objet || '—', jourLong(d.date), eur(d.total_ttc), tagEl(ST_DEVIS[d.statut] || ['gris', d.statut]),
+        d.facture_numero ? h('span', {}, d.facture_numero + ' ', tagEl(ETAT_F[d.facture_etat] || ['gris', d.facture_etat || ''])) : (d.statut === 'accepte' ? tagEl(['att', 'Pas encore facturé']) : '—')]), 'Aucun devis.'));
+    el.push(h('h3', { className: 'crm-h3', texte: 'Factures et avoirs' }), tableau('Factures et avoirs', ['Numéro', 'Entreprise', 'Devis', 'Total', 'Payé', 'Reste', 'Échéance', 'Statut', 'Modifiée'],
+      (r.factures || []).map(f => [h('span', {}, doc((f.type === 'avoir' ? 'Avoir ' : '') + f.numero, f.lien), f.origine_numero ? h('small', { texte: ' sur ' + f.origine_numero }) : null, f.avoir ? h('small', { texte: ' · avoir ' + f.avoir.numero + ' (' + eur(f.avoir.total_ttc) + ')' }) : null),
+        f.entreprise, f.devis_numero || '—', eur(f.total_ttc), eur(f.paye), eur(f.reste), f.echeance ? jourLong(f.echeance) : '—', tagEl(ETAT_F[f.etat] || ['gris', f.etat]),
+        f.modifiee ? `${nbFr(f.modifiee)} fois, dernière le ${jourLong(f.derniere_modif)}` : 'Non']), 'Aucune facture.'));
+    el.push(h('h3', { className: 'crm-h3', texte: 'Paiements' }), tableau('Paiements', ['Date', 'Facture', 'Entreprise', 'Moyen', 'Montant'],
+      (r.paiements || []).map(p => [jourLong(p.date), p.facture_numero || '—', p.entreprise, MOYENS[p.moyen] || p.moyen, eur(p.montant)]), 'Aucun paiement enregistré.'));
+    el.push(h('h3', { className: 'crm-h3', texte: 'Carnets à souches (reçus écrits à la main)' }), tableau('Pages de carnet', ['Carnet', 'Page', 'Date', 'Entreprise', 'Objet', 'Montant', 'Statut', 'Actions'],
+      (r.carnets || []).map(k => [k.carnet, k.page || '—', jourLong(k.date), k.entreprise, h('span', {}, k.objet || '—', k.photo_url ? [' · ', h('a', { href: k.photo_url, target: '_blank', rel: 'noopener', texte: 'photo' })] : null), eur(k.montant),
+        tagEl(k.paye ? ['ok', 'Payé' + (k.moyen ? ' (' + (MOYENS[k.moyen] || k.moyen).toLowerCase() + ')' : '')] : ['att', 'À payer']),
+        h('span', { className: 'actions' }, h('button', { type: 'button', className: 'btn btn-s', texte: k.paye ? 'Marquer à payer' : 'Marquer payé', onclick: ev => occupe(ev.currentTarget, async () => { await rpc('crm_carnet_modifier', { p_id: k.id, p: { paye: !k.paye } }); toast('Carnet mis à jour.'); apres(); }) }),
+          h('button', { type: 'button', className: 'btn btn-s btn-danger', texte: 'Supprimer', onclick: async ev => {
+            if (!await UI.confirmer(`Supprimer la page ${k.page || ''} du « ${k.carnet} » (${eur(k.montant)}) ? Une trace reste dans l’historique.`, { titre: 'Supprimer', oui: 'Supprimer', non: 'Garder', danger: true })) return;
+            occupe(ev.target, async () => { await rpc('crm_carnet_supprimer', { p_id: k.id }); toast('Page supprimée.'); apres(); });
+          } }))]), 'Aucune page de carnet.'));
+    el.push(formCarnet(id, r.entreprises || [], apres));
+    zone.replaceChildren(...el);
+  };
+
+  // ---------------------------------------------- #/facturation : vue d'ensemble
+  APP.pages.facturation = async () => {
+    if (!garde('facturation')) return;
+    if (!dispo || !dispo2) return vue(page2('Suivi des factures', 'facturation', INSTALLER.replace('central_crm.sql', 'central_crm2.sql')));
+    attente();
+    let t;
+    try { t = await rpc('crm_facturation_tableau'); } catch (err) { return vue(page2('Suivi des factures', 'facturation', UI.erreur('Impossible de charger le suivi. ' + erreur(err)))); }
+    vue(page2('Suivi des factures', 'facturation', '<div id="crmFacturation"></div>'));
+    const T = t.total || {}, zone = $('#crmFacturation');
+    const lienFiche = (fid, nom) => fid ? lienEl('#/client/' + fid, nom || 'Fiche') : (nom || '—');
+    const carteEl = (titre, ...corps) => h('section', { className: 'ctl-carte' }, h('h2', { texte: titre }), ...corps);
+    zone.replaceChildren(
+      h('div', { className: 'ctl-kpis', id: 'crmFactChiffres' }, kpiEl('À encaisser', eur(T.a_encaisser), `${nbFr(T.nb_a_encaisser)} facture${T.nb_a_encaisser > 1 ? 's' : ''}`),
+        kpiEl('En retard', nbFr(T.en_retard?.nb), eur(T.en_retard?.montant), T.en_retard?.nb ? 'ko' : ''), kpiEl('Devis acceptés, pas facturés', nbFr(T.acceptes_non_factures?.nb), eur(T.acceptes_non_factures?.montant), T.acceptes_non_factures?.nb ? 'att' : ''),
+        kpiEl('Devis sans réponse', nbFr(T.sans_reponse?.nb), eur(T.sans_reponse?.montant)), kpiEl('Factures modifiées (30 j)', nbFr(T.modifiees), ''), kpiEl('Carnets non payés', nbFr(T.carnets_non_payes?.nb), eur(T.carnets_non_payes?.montant))),
+      carteEl('Par entreprise', tableau('Chiffres par entreprise', ['Entreprise', 'À encaisser', 'En retard', 'Acceptés non facturés', 'Devis sans réponse', 'Modifiées', 'Carnets non payés'],
+        (t.entreprises || []).map(e => [e.nom, eur(e.a_encaisser), `${nbFr(e.en_retard.nb)} · ${eur(e.en_retard.montant)}`, `${nbFr(e.acceptes_non_factures.nb)} · ${eur(e.acceptes_non_factures.montant)}`, `${nbFr(e.sans_reponse.nb)} · ${eur(e.sans_reponse.montant)}`, nbFr(e.modifiees), `${nbFr(e.carnets_non_payes.nb)} · ${eur(e.carnets_non_payes.montant)}`]), 'Aucune entreprise interne.')),
+      carteEl('Factures en retard', tableau('Factures en retard', ['Facture', 'Entreprise', 'Client', 'Reste', 'Échéance', 'Retard'],
+        (t.liste_en_retard || []).map(f => [f.numero, f.entreprise, lienFiche(f.fiche_id, f.client), eur(f.reste), jourLong(f.echeance), `${nbFr(f.jours)} jour${f.jours > 1 ? 's' : ''}`]), 'Aucune facture en retard.')),
+      carteEl('Devis acceptés, pas encore facturés', tableau('Devis acceptés non facturés', ['Devis', 'Entreprise', 'Client', 'Total', 'Date'],
+        (t.liste_acceptes || []).map(d => [d.numero, d.entreprise, lienFiche(d.fiche_id, d.client), eur(d.total_ttc), jourLong(d.date)]), 'Tous les devis acceptés sont facturés.')),
+      carteEl('Devis envoyés sans réponse', tableau('Devis sans réponse', ['Devis', 'Entreprise', 'Client', 'Total', 'Envoyé depuis'],
+        (t.liste_sans_reponse || []).map(d => [d.numero, d.entreprise, lienFiche(d.fiche_id, d.client), eur(d.total_ttc), `${nbFr(d.jours)} jour${d.jours > 1 ? 's' : ''}`]), 'Aucun devis en attente de réponse.')),
+      carteEl('Factures modifiées récemment', tableau('Factures modifiées', ['Document', 'Entreprise', 'Client', 'Modifications', 'Dernière'],
+        (t.liste_modifiees || []).map(f => [(f.type === 'avoir' ? 'Avoir ' : 'Facture ') + f.numero, f.entreprise, lienFiche(f.fiche_id, f.client), nbFr(f.modifiee), heureLong(f.derniere_modif)]), 'Aucune modification ces 30 derniers jours.')),
+      carteEl('Carnets non payés', tableau('Pages de carnet non payées', ['Carnet', 'Page', 'Date', 'Entreprise', 'Client', 'Montant'],
+        (t.liste_carnets || []).map(k => [k.carnet, k.page || '—', jourLong(k.date), k.entreprise, lienFiche(k.fiche_id, k.client), eur(k.montant)]), 'Aucune page de carnet à encaisser.')),
+      h('p', { className: 'petit muted', texte: 'Montants calculés par la base. Pour une fiche précise : Clients › la fiche › « Devis et factures ». « Modifiée » = évènements enregistrés dans le journal NEXORA après la création.' }));
+  };
+
   // tableau de bord : une ligne « À faire » (central.js) ; pastille du menu
   const resumeAccueil = async () => {
     if (!dispo) return null;
     try { const t = await rpc('crm_tableau'); majCompteurs({ clients: (t.a_faire || []).length }); return t; } catch (e) { return null; }
   };
-  return { get dispo() { return dispo; }, sonder, resumeAccueil };
+  return { get dispo() { return dispo; }, get dispo2() { return dispo2; }, sonder, resumeAccueil };
 })();

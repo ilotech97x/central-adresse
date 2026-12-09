@@ -9,7 +9,7 @@ const svg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" st
 const ICO = { retour: svg('M15 6l-6 6 6 6'), cloche: svg('M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4') };
 // code de la page, titre, ouvert aux modérateurs
 const MODULES = [['', 'Tableau de bord', true], ['activite', 'Activité'], ['audience', 'Audience'], ['finances', 'Finances'], ['commissions', 'Commissions'],
-  ['clients', 'Clients'], ['prospection', 'Prospection'], ['relances', 'Relances automatiques'],
+  ['clients', 'Clients'], ['prospection', 'Prospection'], ['relances', 'Relances automatiques'], ['facturation', 'Suivi des factures'],
   ['assistant', 'Demandes clients'], ['entreprises', 'Mes entreprises'],
   ['applications', 'Applications'], ['abonnes', 'Abonnés NEXORA'], ['connexions', 'Connexions et robots'], ['flux', 'Flux'], ['territoires', 'Territoires'], ['configuration', 'Configuration'],
   ['partenaires', 'Partenaires', true], ['utilisateurs', 'Utilisateurs'], ['moderation', 'Modération', true], ['assistance', 'Assistance', true],
@@ -20,7 +20,7 @@ let mesModerations = [], compteurs = {}, auth2 = null;   // auth2 : niveau de co
 // 29/11 : le marketing (Réseaux, Prospection, Rendez-vous, Être trouvé) est parti dans le hub marketing du PC : un seul lien (cahiers/MARKETING.md)
 const HUB = 'http://localhost:4010';
 const estAdmin = () => profil?.role === 'admin';
-const visibles = () => MODULES.filter(([k, , m]) => (estAdmin() || (m && mesModerations.length > 0)) && (k !== 'activite' || window.ACTIVITE?.dispo) && (!['clients', 'prospection', 'relances'].includes(k) || window.CRM?.dispo));   // Clients : seulement si commun/central_crm.sql est en base   // « Activité » : seulement si commun/central_activite.sql est en base
+const visibles = () => MODULES.filter(([k, , m]) => (estAdmin() || (m && mesModerations.length > 0)) && (k !== 'activite' || window.ACTIVITE?.dispo) && (!['clients', 'prospection', 'relances'].includes(k) || window.CRM?.dispo) && (k !== 'facturation' || window.CRM?.dispo2));   // Clients : seulement si commun/central_crm.sql est en base   // « Activité » : seulement si commun/central_activite.sql est en base
 
 const APP = {
   nom: 'ILO Central', titre: 'ILO Central', accueilConnecte: '#/', sansInscription: true,

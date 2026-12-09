@@ -396,3 +396,13 @@ a.piece:hover,a.piece:focus-visible{border-color:var(--cyan)}
 
 /* Recrutement : alerte de la loi sous les champs libres */
 .loi-hint{margin:0;padding:8px 10px;border-radius:10px;background:var(--ko-d);color:var(--ko);font-weight:600}
+/* modèles de devis et de factures (modeles.js) : éditeur de lignes libres, boutons tactiles de 44 px */
+.mod-b{min-height:44px;min-width:44px}
+.mod-ligne{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;padding:12px;border:1px solid var(--ligne);border-radius:var(--r2);background:var(--surface);margin-bottom:10px}
+.mod-ligne label{display:grid;gap:4px;font-size:13px;font-weight:600;align-content:start}
+.mod-ligne .c12{grid-column:span 12}.mod-ligne .c6{grid-column:span 6}.mod-ligne .c3{grid-column:span 3}.mod-ligne .c2{grid-column:span 2}
+.mod-ligne .mod-opt{display:flex;align-items:center;align-self:end;min-height:44px}
+.mod-ligne input,.mod-ligne select{min-height:44px}
+.mod-opts{border:1px solid var(--ligne);border-radius:var(--r2);padding:10px 12px;display:grid;gap:6px}.mod-opts legend{font-size:13px;font-weight:600;padding:0 4px}
+.mod-liens{list-style:none;margin:0;padding:0;display:grid;gap:8px}.mod-liens li{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+@media (max-width:760px){.mod-ligne{grid-template-columns:repeat(2,minmax(0,1fr))}.mod-ligne .c12,.mod-ligne .c6,.mod-ligne .c3{grid-column:1/-1}.mod-ligne .c2{grid-column:span 1}}

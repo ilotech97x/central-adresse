@@ -67,6 +67,7 @@ let PORTAIL = false;   // espace_client.sql installé (espace client : signature
 let COMM = false;  // communication.sql installé (emails de l'entreprise, comparatif des devis)
 let EQ = false;    // equipe_devis.sql installé (catégories de lignes, compte employé, planning, notifications, vue « Mon entreprise »)
 let REC = false;   // recrutement.sql installé (page entreprise, offres d'emploi et candidatures publiées sur Travay)
+let MOD = false;       // modeles.sql installé (modèles de devis et de factures, partage aux partenaires)
 let ABO = false;       // abonnement.sql installé (plan payant qui conditionne l'accès) ; l'exigence se lit dans nx_abonnement_etat
 let ABO_ETAT = null;   // état d'abonnement de l'entreprise courante (plan, dates, actif, exigé)
 let FICHES = new Set();   // entreprises où mon compte est relié à une fiche employé (menu « Mon espace »)
@@ -119,7 +120,7 @@ function modale(titre, corps, { valider = 'Enregistrer', large = false } = {}) {
 const confirmer = async (titre, texte, valider = 'Confirmer') => (await modale(titre, `<p style="margin:0">${texte}</p>`, { valider })) !== null;
 
 const COMMANDES = () => [['#/', 'Tableau de bord', 'accueil'], ['#/clients', 'Clients et prospects', 'clients'], ['#/pipeline', 'Pipeline commercial', 'pipeline'], ['#/activites', 'Activités et rappels', 'activites'],
-  ...(COMM ? [['#/emails', 'Emails et modèles', 'emails']] : []), ['#/devis', 'Devis', 'devis'], ['#/factures', 'Factures et avoirs', 'factures'], ['#/catalogue', 'Catalogue', 'catalogue'], ['#/reglages', 'Réglages de l’entreprise', 'reglages'],
+  ...(COMM ? [['#/emails', 'Emails et modèles', 'emails']] : []), ['#/devis', 'Devis', 'devis'], ['#/factures', 'Factures et avoirs', 'factures'], ...(MOD ? [['#/modeles', 'Modèles de devis et de factures', 'devis']] : []), ['#/catalogue', 'Catalogue', 'catalogue'], ['#/reglages', 'Réglages de l’entreprise', 'reglages'],
   ['#/equipe', 'Équipe et rôles', 'equipe'], ['#/journal', 'Journal d’activité', 'journal'], ['#/clients?nouveau=1', 'Nouveau client', 'clients'], ['#/devis/nouveau', 'Nouveau devis', 'devis'], ['#/factures/nouvelle', 'Nouvelle facture', 'factures'],
   ...(ERP ? [['#/abonnements', 'Abonnements (factures récurrentes)', 'abonnements'], ['#/relances', 'Relances des impayés', 'relances'], ['#/depenses', 'Dépenses et achats', 'depenses'], ['#/fournisseurs', 'Fournisseurs', 'fournisseurs'],
   ['#/stock', 'Stock et inventaire', 'stock'], ['#/tresorerie', 'Trésorerie', 'tresorerie'], ['#/rapports', 'Rapports et TVA', 'rapports'], ['#/employes', 'Employés et absences', 'employes']] : []),
@@ -167,7 +168,7 @@ const sombre = () => (document.documentElement.dataset.theme || (matchMedia('(pr
 // ---------------------------------------------------------------- mise en page
 const MENU = () => ROLE === 'employe' ? [['moi', 'Mon espace', null, [['#/moi', 'Mon planning et mes congés', 'moi']]]] : [['', 'Accueil', 'accueil', [['#/', 'Tableau de bord', 'accueil']]],
   ['crm', 'Clients', null, [['#/clients', 'Clients', 'clients'], ['#/pipeline', 'Pipeline', 'pipeline'], ['#/activites', 'Activités', 'activites'], ...(COMM ? [['#/emails', 'Emails', 'emails']] : [])]],
-  ['ventes', 'Ventes', null, [['#/devis', 'Devis', 'devis'], ['#/factures', 'Factures', 'factures'], ...(ERP ? [['#/abonnements', 'Abonnements', 'abonnements'], ['#/relances', 'Relances', 'relances']] : []), ['#/catalogue', 'Catalogue', 'catalogue']]],
+  ['ventes', 'Ventes', null, [['#/devis', 'Devis', 'devis'], ['#/factures', 'Factures', 'factures'], ...(MOD ? [['#/modeles', 'Modèles', 'devis']] : []), ...(ERP ? [['#/abonnements', 'Abonnements', 'abonnements'], ['#/relances', 'Relances', 'relances']] : []), ['#/catalogue', 'Catalogue', 'catalogue']]],
   ...(ERP ? [['achats', 'Achats et stock', null, [['#/depenses', 'Dépenses', 'depenses'], ['#/fournisseurs', 'Fournisseurs', 'fournisseurs'], ['#/stock', 'Stock', 'stock']]]] : []),
   ...(peut('tresorerie') ? [['finances', 'Finances', null, [['#/tresorerie', 'Trésorerie', 'tresorerie'], ['#/rapports', 'Rapports et TVA', 'rapports']]]] : []),
   ['org', 'Entreprise', null, [...(peut('rh') ? [['#/employes', 'Employés', 'employes']] : []), ...(EQ && peut('rh') ? [['#/planning', 'Planning', 'planning']] : []), ...(peut('recrutement') ? [['#/recrutement', 'Recrutement', 'recrutement']] : []),
@@ -221,7 +222,7 @@ const entete = (titre, sous = '', boutons = '') => `<div class="titre-p"><div><h
 // ---------------------------------------------------------------- routeur
 // Modules chargés à la demande (17/11) : l'écran de connexion n'en a pas besoin. Chargés dans l'ordre (async=false), une seule fois, dès qu'on est connecté ou sur l'espace client.
 // Les numéros ?v= sont à monter ici quand un module change.
-const FICHIERS_DIFFERES = ['crm.js?v=2', 'ventes.js?v=6', 'communication.js?v=1', 'erp.js?v=2', 'equipe.js?v=1', 'entreprise.js?v=1', 'reglages.js?v=7', 'recrutement.js?v=1', 'client.js?v=2'];
+const FICHIERS_DIFFERES = ['crm.js?v=2', 'ventes.js?v=7', 'modeles.js?v=2', 'communication.js?v=1', 'erp.js?v=2', 'equipe.js?v=1', 'entreprise.js?v=1', 'reglages.js?v=7', 'recrutement.js?v=1', 'client.js?v=2'];
 let modulesP = null;
 const chargerModules = () => modulesP || (modulesP = Promise.all(FICHIERS_DIFFERES.map(src => new Promise((ok, ko) => {
   const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { modulesP = null; ko(new Error('Chargement impossible : ' + src.split('?')[0])); };
@@ -234,10 +235,12 @@ async function rendre() {
     if (!PRET) { document.body.innerHTML = '<div class="carte-auth"><div class="carte"><h1>NEXORA</h1><p>Ouverture très bientôt.</p></div></div>'; return; }
     if (MODE_CENTRAL && NX.garde) { const g = NX.garde(nom); if (g) return await g; }   // accès réservé à l'administrateur (mode.js)
     if (nom === 'invitation') return await NX.publiques.invitation(parts[1]);
-    if (moi || nom === 'client') await chargerModules();
+    if (moi || nom === 'client' || nom === 'modele') await chargerModules();
     if (nom === 'client') return await NX.publiques.client();   // espace client : la même page, avec ou sans compte
+    if (nom === 'modele') return await NX.publiques.modele(parts[1]);   // aperçu d'un modèle partagé (modeles.js) : avec ou sans compte
     if (!moi) { const p = NX.publiques[nom] || NX.publiques['']; return await p(...parts.slice(1)); }
     if (!ORG || nom === 'bienvenue') return await NX.publiques.bienvenue();
+    { const mj = lire('nxModele'); if (mj && nom !== 'modele') { ecrire('nxModele', null); return aller('#/modele/' + mj); } }   // compte ou entreprise tout juste créé : on revient au modèle reçu
     if (ROLE === 'employe' && nom !== 'moi') { history.replaceState(null, '', '#/moi'); return await rendre(); }   // un employé n'a que « Mon espace »
     coquille();
     if (aboExpire() && ROLE !== 'employe' && nom !== 'reglages') return vue(`<div class="carte" style="max-width:640px;margin:24px auto"><h2>Abonnement expiré</h2><p class="muted">L'abonnement de « ${esc(ORG?.nom || '')} » a expiré : les fonctions sont suspendues. Vos données restent conservées et l'accès reprend dès le renouvellement.</p><a class="btn" href="#/reglages">Aller aux réglages</a></div>`);
@@ -256,8 +259,8 @@ function demarrer() {
     if (PRET) {
       const existe = t => sb.from(t).select('id').limit(1).then(r => !r.error, () => false);   // modules installés dans la base
       // les six tests partent ensemble (un seul aller-retour réseau au démarrage, 27/11 : performance)
-      [ERP, COMM, PORTAIL, EQ, REC, ABO] = await Promise.all([...['nx_fournisseurs', 'nx_modeles_email', 'nx_echeances', 'nx_creneaux', 'nx_offres'].map(existe),
-        sb.rpc('nx_abonnement_version').then(r => !r.error, () => false)]);   // nx_plans est fermée (revoke) : on teste la fonction, pas la table
+      [ERP, COMM, PORTAIL, EQ, REC, ABO, MOD] = await Promise.all([...['nx_fournisseurs', 'nx_modeles_email', 'nx_echeances', 'nx_creneaux', 'nx_offres'].map(existe),
+        sb.rpc('nx_abonnement_version').then(r => !r.error, () => false), sb.rpc('nx_modeles_version').then(r => !r.error, () => false)]);   // nx_plans est fermée (revoke) : on teste la fonction, pas la table
       sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { moi = null; ORG = null; } }); await chargerSession().catch(e => console.error(e));
     }
     rendre();
