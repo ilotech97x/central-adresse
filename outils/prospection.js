@@ -152,14 +152,15 @@ function aVerifier(p) {
 const dejaEnLigne = p => !!p.site && !siteFaible(p);
 
 /* ---------- Marque : chaque prospect reçoit les messages d'UNE marque ----------
-   IloTech (informatique) ou Woolib (appli de livraison et de trajets, qui cherche ses premiers pros).
-   Choisie à l'ajout (restauration, commerce alimentaire, chauffeurs et livreurs → Woolib), modifiable dans la fiche.
+   IloTech (informatique), Woolib (appli de livraison et de trajets, qui cherche ses premiers pros) ou La Kay Nou (services à domicile, mise en relation).
+   Choisie à l'ajout (restauration, commerce alimentaire, chauffeurs et livreurs → Woolib ; hébergements → La Kay Nou), modifiable dans la fiche.
    Un prospect enregistré sans marque reste IloTech : ses relances ne changent pas de marque en cours de route. */
-const MARQUES_PROSPECT = { ilotech: 'IloTech', woolib: 'Woolib' };
+const MARQUES_PROSPECT = { ilotech: 'IloTech', woolib: 'Woolib', lakaynou: 'La Kay Nou' };
 const ALIMENTAIRE = /restaura|snack|traiteur|boulang|patiss|epicerie|alimentation|primeur|boucher|poissonn|superette|supermarche|fruits|legumes|cuisin|pizz|burger|lolo|bakery|convenience|greengrocer|butcher|seafood|deli\b|supermarket/;
-const marqueDe = p => p.marque === 'woolib' ? 'woolib' : 'ilotech';
+const marqueDe = p => p.marque === 'woolib' ? 'woolib' : p.marque === 'lakaynou' ? 'lakaynou' : 'ilotech';
 function marqueDefaut(p) {
   if (p.segment === 'transport' || p.segment === 'resto') return 'woolib';
+  if (p.segment === 'hebergement') return 'lakaynou';
   if (p.segment === 'commerce' && ALIMENTAIRE.test(norm([p.nom, p.activite].join(' ')))) return 'woolib';
   return 'ilotech';
 }
@@ -177,6 +178,19 @@ const CIBLES_WOOLIB = {
 };
 const cibleWoolib = p => p.segment === 'transport' ? (/livr|coursier|53 20/.test(norm([p.activite, p.naf, p.nom].join(' '))) ? 'livreur' : 'chauffeur')
   : p.segment === 'resto' ? 'resto' : 'commerce';
+
+// La Kay Nou : service de mise en relation d'IloTech (comme le site) ; seulement des services présents sur le site, sans prix.
+// Jamais : personnes âgées ou handicapées, crédit d'impôt, agrément, salariés. Mêmes textes que le moteur Google.
+const KAYNOU_URL = 'https://ilo-tech.com/lakaynou/';
+const CIBLES_KAYNOU = {
+  hebergement: { mot: 'hébergements et locations saisonnières', pitch: 'vous pouvez demander en ligne, sans créer de compte, un ménage entre deux locations, le repassage de votre linge ou un lavage auto, auprès de prestataires de proximité',
+    questions: ['Qui fait le ménage entre deux séjours aujourd’hui ?', 'Avez-vous du linge à repasser ou des véhicules à laver ?'] },
+  agence: { mot: 'agences immobilières et syndics', pitch: 'vous pouvez demander en ligne, sans créer de compte, un ménage entre deux locataires ou deux visites, ou un grand nettoyage, auprès de prestataires de proximité',
+    questions: ['Qui nettoie les logements entre deux locataires ?', 'Avez-vous des logements à remettre en état avant une visite ?'] },
+  bureau: { mot: 'bureaux et entreprises', pitch: 'vous pouvez demander en ligne, sans créer de compte, un ménage de vos bureaux, du repassage ou un lavage auto, auprès de prestataires de proximité',
+    questions: ['Qui fait le ménage de vos bureaux aujourd’hui ?', 'Avez-vous besoin de repassage ou de lavage de véhicules ?'] }
+};
+const cibleKayNou = p => p.segment === 'hebergement' ? 'hebergement' : /immobili|syndic|gestion locative|agence/.test(norm([p.activite, p.nom].join(' '))) ? 'agence' : 'bureau';
 
 /* =====================================================================
    SCORE : plus il est haut, plus le prospect a de chances d'avoir besoin de nous MAINTENANT
@@ -253,8 +267,8 @@ const STATUTS = {
   stop:      { nom: 'Ne plus contacter', c: '#111827' }
 };
 const ACTIFS = ['contacte', 'interesse', 'rdv'];
-// séquence : 1er message, relance à J+3, dernière relance à J+7 après, puis « Sans réponse »
-const SEQUENCE = [3, 7, 0];
+// séquence : 1er message, relance à J+5, dernière relance à J+7 après, puis « Sans réponse »
+const SEQUENCE = [5, 7, 0];
 
 let db = { prospects: [], reglages: { parJour: 10, signature: 'L’équipe IloTech' }, supprimes: [], listes: { noire: [], blanche: [] } };
 try { const s = JSON.parse(localStorage.getItem('itProspects')); if (s && Array.isArray(s.prospects)) db = { ...db, ...s, reglages: { ...db.reglages, ...s.reglages }, listes: { noire: [], blanche: [], ...s.listes } }; } catch (e) {}
@@ -511,8 +525,8 @@ async function remplirAuto() {
   render();
   if (scriptPret() && aAnalyser().length) await completerEmails();
 }
-const SOURCES = { bodacc: 'journal officiel BODACC', osm: 'OpenStreetMap', annuaire: 'annuaire officiel des entreprises', manuel: 'saisie manuelle' };
-const SOURCE_PHRASE = { bodacc: 'l’annonce de création publiée au BODACC', osm: 'la carte OpenStreetMap', annuaire: 'l’annuaire officiel des entreprises', manuel: '' };
+const SOURCES = { bodacc: 'journal officiel BODACC', osm: 'OpenStreetMap', annuaire: 'annuaire officiel des entreprises', site: 'site internet de l’entreprise', manuel: 'saisie manuelle' };
+const SOURCE_PHRASE = { bodacc: 'l’annonce de création publiée au BODACC', osm: 'la carte OpenStreetMap', annuaire: 'l’annuaire officiel des entreprises', site: 'votre site internet', manuel: '' };
 
 /* =====================================================================
    MESSAGES PERSONNALISÉS
@@ -560,8 +574,26 @@ function messagesWoolib(p) {
   const visite = `À dire en arrivant (30 secondes) :\n« ${c.bonjour}, je viens de la part de Woolib, la nouvelle appli martiniquaise de livraison et de trajets. Nous cherchons nos premiers ${cible.mot} partenaires : avec Woolib, ${cible.pitch}. Je vous montre l’inscription ? Ça prend quelques minutes sur votre téléphone. »\n\nLien à ouvrir avec lui : ${lien}`;
   return { whatsapp: court, sms: court.replace(/\n\n/g, '\n').slice(0, 600), email: { sujet, corps: email }, appel, visite };
 }
+function messagesKayNou(p) {
+  const c = contexte(p), cible = CIBLES_KAYNOU[cibleKayNou(p)], etape = p.etape || 0, v = hash(p.id) % 2;
+  const signature = `L’équipe La Kay Nou — un service de mise en relation d’IloTech, entreprise martiniquaise · ${c.ag.tel}`;
+  let court, sujet;
+  if (etape === 0 && v === 0) { sujet = `${c.nomCourt} : le ménage entre deux séjours, sans y penser`;
+    court = `${c.bonjour},\n\nLa Kay Nou est un service de mise en relation d’IloTech qui met en contact les professionnels de Martinique et des prestataires de proximité pour le ménage, le repassage et le lavage auto. Nous avons pensé à ${c.nomCourt}.\n\nPour les ${cible.mot}, ${cible.pitch}.\n\nPour en savoir plus : ${KAYNOU_URL}\n\nUne question ? Répondez simplement à ce message.\n\n${signature}`; }
+  else if (etape === 0) { sujet = `La Kay Nou : un coup de main de proximité pour ${c.nomCourt}`;
+    court = `${c.bonjour},\n\nNous vous écrivons de la part de La Kay Nou, le service de mise en relation d’IloTech pour les services du quotidien en Martinique : ménage, repassage, lavage auto.\n\nPour ${c.nomCourt}, ${cible.pitch}. Les prestataires sont des professionnels de proximité.\n\nLe détail des services est ici : ${KAYNOU_URL}\n\nSi cela peut vous servir, répondez simplement à ce message.\n\n${signature}`; }
+  else if (etape === 1) { sujet = `Re : ${c.nomCourt} et La Kay Nou`;
+    court = `${c.bonjour},\n\nNous revenons vers vous au sujet de La Kay Nou, le service de mise en relation d’IloTech pour le ménage, le repassage et le lavage auto. Si cela peut aider ${c.nomCourt} en ce moment, une simple réponse « oui » suffit et nous vous présentons le fonctionnement. Sinon, aucun souci.\n\nDétail des services : ${KAYNOU_URL}\n\n${signature}`; }
+  else { sujet = 'Dernier message — La Kay Nou';
+    court = `${c.bonjour},\n\nDernier petit message de notre part : si La Kay Nou peut vous être utile plus tard, les services sont présentés ici : ${KAYNOU_URL}\n\nBonne continuation,\n${signature}`; }
+  const email = `${court}\n\n—\n${c.source}Pour ne plus recevoir de message de notre part, répondez simplement STOP.`;
+  const appel = `PRÉSENTATION\n« ${c.bonjour}, je vous appelle de la part de La Kay Nou, le service de mise en relation d’IloTech pour le ménage, le repassage et le lavage auto en Martinique. Je vous dérange deux minutes ? »\n\nACCROCHE\n« Pour les ${cible.mot}, ${cible.pitch}. »\n\nQUESTIONS\n${cible.questions.map(q => '• ' + q).join('\n')}\n\nCONCLURE\n« Je vous envoie le lien par WhatsApp pour que vous voyiez les services ? »\nLien : ${KAYNOU_URL}\n\nSI « PAS INTÉRESSÉ »\n« Pas de souci, merci de m’avoir écouté. Bonne journée ! » (passez-le en « Pas intéressé »)`;
+  const visite = `À dire en arrivant (30 secondes) :\n« ${c.bonjour}, je viens de la part de La Kay Nou, le service de mise en relation d’IloTech pour le ménage, le repassage et le lavage auto. Pour les ${cible.mot}, ${cible.pitch}. Je vous montre le site ? »\n\nLien à ouvrir avec lui : ${KAYNOU_URL}`;
+  return { whatsapp: court, sms: court.replace(/\n\n/g, '\n').slice(0, 600), email: { sujet, corps: email }, appel, visite };
+}
 function messages(p) {
   if (marqueDe(p) === 'woolib') return messagesWoolib(p);
+  if (marqueDe(p) === 'lakaynou') return messagesKayNou(p);
   const c = contexte(p);
   const etape = p.etape || 0;
   const optout = `${c.source}Si vous ne souhaitez pas être recontacté, dites-le nous simplement.`;
@@ -792,7 +824,7 @@ function toast(msg, bad) {
 function renderChargement() { const el = $('chargement'); if (el) el.textContent = chargement; }
 const badgeScore = s => { const [l, c] = niveau(s); return `<span class="p-score ${c}" title="${l}"><b>${s}</b><small>${l}</small></span>`; };
 const chipSeg = k => { const s = SEGMENTS[k] || SEGMENTS.autre; return `<span class="p-seg" style="--c:${s.couleur}">${esc(s.nom)}</span>`; };
-const chipMarque = p => marqueDe(p) === 'woolib' ? '<span class="p-seg" style="--c:#16a34a">Woolib</span> ' : '';
+const chipMarque = p => marqueDe(p) === 'woolib' ? '<span class="p-seg" style="--c:#16a34a">Woolib</span> ' : marqueDe(p) === 'lakaynou' ? '<span class="p-seg" style="--c:#c2410c">La Kay Nou</span> ' : '';
 const chipStatut = k => `<span class="p-st" style="--c:${STATUTS[k]?.c || '#64748b'}">${STATUTS[k]?.nom || k}</span>`;
 const signaux = p => [p.tel && `<span title="Téléphone">${ico('phone')}</span>`, p.email && `<span title="Email">@</span>`,
   p.site ? `<span title="${esc(p.site)}">${ico('globe')}</span>` : '', ageJours(p.creation) !== null && ageJours(p.creation) <= 365 && '<span class="p-new">Nouveau</span>'].filter(Boolean).join('');
@@ -1073,7 +1105,7 @@ const VUES = {
       <div class="p-filtres">
         <label>Rechercher<input value="${esc(f.q)}" placeholder="nom, commune, téléphone" data-input="filtreQ"></label>
         <label>Activité<select data-change="filtreSegment"><option value="">Toutes</option>${Object.entries(SEGMENTS).map(([k, s]) => `<option value="${k}" ${f.segment === k ? 'selected' : ''}>${s.nom}</option>`).join('')}</select></label>
-        <label>Marque<select data-change="filtreMarque"><option value="">Les deux</option>${Object.entries(MARQUES_PROSPECT).map(([k, l]) => `<option value="${k}" ${f.marque === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>Marque<select data-change="filtreMarque"><option value="">Toutes</option>${Object.entries(MARQUES_PROSPECT).map(([k, l]) => `<option value="${k}" ${f.marque === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>Agence<select data-change="filtreAgence"><option value="">Les deux</option>${Object.entries(AGENCES).map(([k, a]) => `<option value="${k}" ${f.agence === k ? 'selected' : ''}>${a.nom}</option>`).join('')}</select></label>
         <label>Trier par<select data-change="filtreTri">${Object.entries({ score: 'Score', relance: 'Date de relance', recent: 'Derniers modifiés' }).map(([k, l]) => `<option value="${k}" ${f.tri === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="p-check"><input type="checkbox" ${f.email ? 'checked' : ''} data-change="filtreEmail"> Avec email seulement</label>
@@ -1209,7 +1241,9 @@ function renderFiche() {
       <section>
         <h3>Pourquoi ${p.score} points</h3>
         <ul class="p-raisons">${(p.raisons || []).map(([v, t]) => `<li class="${v > 0 ? 'plus' : v < 0 ? 'moins' : ''}"><b>${v > 0 ? '+' : ''}${v}</b> ${esc(t)}</li>`).join('')}</ul>
-        ${marqueDe(p) === 'woolib' ? `<h3>Proposition Woolib</h3>
+        ${marqueDe(p) === 'lakaynou' ? `<h3>Proposition La Kay Nou</h3>
+        <p class="p-conseil">Service de mise en relation pour les ${esc(CIBLES_KAYNOU[cibleKayNou(p)].mot)} : <a href="${KAYNOU_URL}" target="_blank" rel="noopener">${KAYNOU_URL}</a></p>`
+        : marqueDe(p) === 'woolib' ? `<h3>Proposition Woolib</h3>
         <p class="p-conseil">Inscription des ${esc(CIBLES_WOOLIB[cibleWoolib(p)].mot)} : <a href="${WOOLIB_URL + CIBLES_WOOLIB[cibleWoolib(p)].lien}" target="_blank" rel="noopener">${WOOLIB_URL + CIBLES_WOOLIB[cibleWoolib(p)].lien}</a></p>`
         : `<h3>Offre conseillée <span class="muted">· ≈ ${eur(offre.valeur)}</span></h3>
         <div class="p-offre">${offre.pack ? `<span class="p-chip pk">Formule « ${esc(PACKS.find(x => x.id === offre.pack).nom)} »</span>` : ''}${offre.services.map(id => { const s = SERVICES.find(x => x.id === id); return `<span class="p-chip">${ico(s.icon)} ${esc(s.nom)}</span>`; }).join('')}</div>`}
