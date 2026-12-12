@@ -167,11 +167,11 @@ function marqueDefaut(p) {
 const WOOLIB_URL = 'https://woolib.ilo-tech.com/';
 // à qui Woolib parle : lien d'inscription et argument adaptés
 const CIBLES_WOOLIB = {
-  resto: { lien: '#/pro', mot: 'restaurants', pitch: 'vos clients pourront commander vos plats depuis leur téléphone et se faire livrer par un livreur de leur commune',
+  resto: { lien: '#/pros', mot: 'restaurants', pitch: 'vos clients pourront commander vos plats depuis leur téléphone et se faire livrer',
     questions: ['Faites-vous déjà de la livraison ou de la vente à emporter ?', 'Comment vos clients commandent-ils aujourd’hui : téléphone, WhatsApp, sur place ?'] },
-  commerce: { lien: '#/pro', mot: 'commerces', pitch: 'les habitants du coin pourront commander chez vous depuis leur téléphone et se faire livrer',
+  commerce: { lien: '#/pros', mot: 'commerces', pitch: 'les habitants du coin pourront commander chez vous depuis leur téléphone et se faire livrer',
     questions: ['Vos clients vous demandent-ils parfois de livrer ?', 'Vendez-vous déjà sur les réseaux ou par WhatsApp ?'] },
-  chauffeur: { lien: '#/chauffeur', mot: 'chauffeurs taxi et VTC', pitch: 'vous recevrez des demandes de courses directement sur votre téléphone, en plus de votre clientèle habituelle',
+  chauffeur: { lien: '#/chauffeur', mot: 'chauffeurs taxi et VTC', pitch: 'vous pourrez recevoir des demandes de courses sur votre téléphone',
     questions: ['Comment vos clients vous réservent-ils aujourd’hui ?', 'Avez-vous des heures creuses dans la journée ?'] },
   livreur: { lien: '#/livreur', mot: 'livreurs', pitch: 'vous recevrez des livraisons de repas, de courses et de colis près de chez vous, quand vous êtes disponible',
     questions: ['Livrez-vous déjà pour des restaurants ou des commerces ?', 'Dans quelles communes travaillez-vous ?'] }
@@ -183,7 +183,7 @@ const cibleWoolib = p => p.segment === 'transport' ? (/livr|coursier|53 20/.test
 // Jamais : personnes âgées ou handicapées, crédit d'impôt, agrément, salariés. Mêmes textes que le moteur Google.
 const KAYNOU_URL = 'https://ilo-tech.com/lakaynou/';
 const CIBLES_KAYNOU = {
-  hebergement: { mot: 'hébergements et locations saisonnières', pitch: 'vous pouvez demander en ligne, sans créer de compte, un ménage entre deux locations, le repassage de votre linge ou un lavage auto, auprès de prestataires de proximité',
+  hebergement: { mot: 'hébergements et locations saisonnières', pitch: 'vous pouvez demander en ligne, sans créer de compte, un ménage, un grand nettoyage, du repassage ou un lavage auto ; IloTech vous rappelle pour confirmer le jour, l’heure et le prix',
     questions: ['Qui fait le ménage entre deux séjours aujourd’hui ?', 'Avez-vous du linge à repasser ou des véhicules à laver ?'] },
   agence: { mot: 'agences immobilières et syndics', pitch: 'vous pouvez demander en ligne, sans créer de compte, un ménage entre deux locataires ou deux visites, ou un grand nettoyage, auprès de prestataires de proximité',
     questions: ['Qui nettoie les logements entre deux locataires ?', 'Avez-vous des logements à remettre en état avant une visite ?'] },
@@ -547,7 +547,7 @@ function contexte(p) {
   else if (p.analyse?.ok && p.analyse.annee && p.analyse.annee <= new Date().getFullYear() - 3) accroche = `Nous avons regardé le site ${deNom(nomCourt)} : il n’a pas l’air d’avoir été mis à jour depuis ${p.analyse.annee}.`;
   else if ((p.site && /^http:/i.test(p.site)) || (p.analyse?.ok && !p.analyse.https)) accroche = `Nous avons remarqué que le site ${deNom(nomCourt)} s’affiche « non sécurisé » dans les navigateurs, ce qui peut faire fuir des clients.`;
   else if (!p.site && p.sansSite) accroche = `Nous avons vu que ${nomCourt} n’a pas encore de site internet : c’est pourtant là que vos clients vous cherchent en premier.`;
-  else accroche = v || !segmentSur(p) || p.segment === 'autre' ? `Nous nous permettons de vous contacter au sujet de l’informatique ${deNom(nomCourt)}.` : `Nous travaillons avec plusieurs ${seg.pluriel} en Martinique et pensons pouvoir vous être utiles.`;
+  else accroche = v || !segmentSur(p) || p.segment === 'autre' ? `Nous nous permettons de vous contacter au sujet de l’informatique ${deNom(nomCourt)}.` : `Nous pensons pouvoir être utiles à ${nomCourt}.`;
   const bonjour = p.prenom ? `Bonjour ${p.prenom}` : 'Bonjour';
   const moi = db.reglages.signature || 'L’équipe IloTech';
   const source = SOURCE_PHRASE[p.source] ? `Nous avons trouvé vos coordonnées sur ${SOURCE_PHRASE[p.source]}. ` : '';
@@ -564,7 +564,7 @@ function messagesWoolib(p) {
   const signature = `L’équipe Woolib — une appli d’IloTech, entreprise martiniquaise · ${c.ag.tel}`;
   const presentation = 'Woolib, la nouvelle appli martiniquaise pour commander, se faire livrer et se déplacer, arrive bientôt.';
   let court;
-  if (etape === 0) court = `${c.bonjour},\n\n${presentation} Nous cherchons nos premiers ${cible.mot} partenaires, et nous avons pensé à ${c.nomCourt}.\n\nAvec Woolib, ${cible.pitch}.\n\nL’inscription se fait en quelques minutes ici : ${lien}\n\nUne question ? Répondez simplement à ce message.\n\n${signature}`;
+  if (etape === 0) court = `${c.bonjour},\n\n${presentation} Nous cherchons nos premiers ${cible.mot} partenaires, et nous avons pensé à ${c.nomCourt}.\n\nAvec Woolib, ${cible.pitch}.\n\nL’inscription se fait en quelques minutes ici : ${lien}\n\n${signature}`;
   else if (etape === 1) court = `${c.bonjour}, nous revenons vers vous au sujet de Woolib, l’appli martiniquaise de livraison et de trajets : les inscriptions des premiers ${cible.mot} sont ouvertes. Pour ${c.nomCourt}, c’est ici : ${lien}\n\n${signature}`;
   else court = `${c.bonjour}, dernier petit message de notre part : si Woolib vous intéresse plus tard, l’inscription reste ouverte ici : ${lien}\nBonne continuation !\n\n${signature}`;
   const sujet = etape === 0 ? (hash(p.id) % 2 ? `Woolib arrive en Martinique : ${c.nomCourt} parmi les premiers ?` : `${c.nomCourt} sur Woolib ?`)
@@ -578,10 +578,10 @@ function messagesKayNou(p) {
   const c = contexte(p), cible = CIBLES_KAYNOU[cibleKayNou(p)], etape = p.etape || 0, v = hash(p.id) % 2;
   const signature = `L’équipe La Kay Nou — un service de mise en relation d’IloTech, entreprise martiniquaise · ${c.ag.tel}`;
   let court, sujet;
-  if (etape === 0 && v === 0) { sujet = `${c.nomCourt} : le ménage entre deux séjours, sans y penser`;
-    court = `${c.bonjour},\n\nLa Kay Nou est un service de mise en relation d’IloTech qui met en contact les professionnels de Martinique et des prestataires de proximité pour le ménage, le repassage et le lavage auto. Nous avons pensé à ${c.nomCourt}.\n\nPour les ${cible.mot}, ${cible.pitch}.\n\nPour en savoir plus : ${KAYNOU_URL}\n\nUne question ? Répondez simplement à ce message.\n\n${signature}`; }
+  if (etape === 0 && v === 0) { sujet = `${c.nomCourt} : un coup de main pour le ménage entre deux séjours`;
+    court = `${c.bonjour},\n\nLa Kay Nou est un service de mise en relation d’IloTech avec des prestataires de proximité en Martinique pour le ménage, le grand nettoyage, le repassage et le lavage auto. Nous avons pensé à ${c.nomCourt}.\n\nPour les ${cible.mot}, ${cible.pitch}.\n\nLe détail des services : ${KAYNOU_URL}\n\nSi cela peut vous servir, répondez simplement à ce message.\n\n${signature}`; }
   else if (etape === 0) { sujet = `La Kay Nou : un coup de main de proximité pour ${c.nomCourt}`;
-    court = `${c.bonjour},\n\nNous vous écrivons de la part de La Kay Nou, le service de mise en relation d’IloTech pour les services du quotidien en Martinique : ménage, repassage, lavage auto.\n\nPour ${c.nomCourt}, ${cible.pitch}. Les prestataires sont des professionnels de proximité.\n\nLe détail des services est ici : ${KAYNOU_URL}\n\nSi cela peut vous servir, répondez simplement à ce message.\n\n${signature}`; }
+    court = `${c.bonjour},\n\nNous vous écrivons de la part de La Kay Nou, le service de mise en relation d’IloTech pour les services du quotidien en Martinique : ménage, repassage, lavage auto.\n\nPour ${c.nomCourt}, ${cible.pitch}.${cible.pitch.indexOf('IloTech vous rappelle') >= 0 ? '' : ' IloTech vous rappelle pour confirmer le jour, l’heure et le prix.'}\n\nLe détail des services est ici : ${KAYNOU_URL}\n\nSi cela peut vous servir, répondez simplement à ce message.\n\n${signature}`; }
   else if (etape === 1) { sujet = `Re : ${c.nomCourt} et La Kay Nou`;
     court = `${c.bonjour},\n\nNous revenons vers vous au sujet de La Kay Nou, le service de mise en relation d’IloTech pour le ménage, le repassage et le lavage auto. Si cela peut aider ${c.nomCourt} en ce moment, une simple réponse « oui » suffit et nous vous présentons le fonctionnement. Sinon, aucun souci.\n\nDétail des services : ${KAYNOU_URL}\n\n${signature}`; }
   else { sujet = 'Dernier message — La Kay Nou';
@@ -604,7 +604,7 @@ function messages(p) {
   const sujet = etape === 0 ? (hash(p.id) % 2 ? `${c.nomCourt} : votre informatique en Martinique` : `Une question pour ${c.nomCourt}`) : etape === 1 ? `Re : ${c.nomCourt}, devis gratuit` : `Dernier message — ${c.nomCourt}`;
   const services = (p.offre?.services || []).map(id => SERVICES.find(s => s.id === id)).filter(Boolean);
   const email = etape === 0
-    ? `${c.bonjour},\n\n${c.accroche}\n\nIloTech est une entreprise informatique martiniquaise installée à Ducos et au Robert. ${c.equipe}\n\nCe que nous pourrions vous apporter :\n${services.map(s => `• ${s.nom} : ${s.desc.toLowerCase()}`).join('\n')}\n${c.offre ? '\n' + c.offre.trim() + '\n' : ''}\nNous intervenons sur place ou à distance, et le devis est gratuit et sans engagement. Vous trouverez notre flyer en pièce jointe, et notre présentation complète ici : ${SITE}plaquette.html?src=email\n\nSeriez-vous disponible pour un échange de 10 minutes cette semaine ?\n\nBien cordialement,\n${c.moi}\nInformatique, réseaux, web et sécurité\nAgence ${c.ag.de} · ${c.ag.tel}\n${SITE}\n\n—\n${c.source}Pour ne plus recevoir de message de notre part, répondez simplement STOP.`
+    ? `${c.bonjour},\n\n${c.accroche}\n\nIloTech est une entreprise informatique martiniquaise installée à Ducos et au Robert. ${c.equipe}\n\nCe que nous pourrions vous apporter :\n${services.map(s => `• ${s.nom} : ${s.desc.toLowerCase()}`).join('\n')}\n${c.offre ? '\n' + c.offre.trim() + '\n' : ''}\nNous intervenons sur place ou à distance, et le devis est gratuit et sans engagement. Vous trouverez notre présentation ici : ${SITE}plaquette.html?src=email\n\nSeriez-vous disponible pour un échange de 10 minutes cette semaine ?\n\nBien cordialement,\n${c.moi}\nInformatique, réseaux, web et sécurité\nAgence ${c.ag.de} · ${c.ag.tel}\n${SITE}\n\n—\n${c.source}Pour ne plus recevoir de message de notre part, répondez simplement STOP.`
     : court + `\n\n—\nPour ne plus recevoir de message de notre part, répondez simplement STOP.`;
   const appel = `PRÉSENTATION\n« ${c.bonjour}, je vous appelle de la part d’IloTech, l’entreprise informatique de ${c.ag.nom}. Je vous dérange deux minutes ? »\n\nACCROCHE\n« ${c.accroche} »\n\nQUESTIONS\n${c.seg.questions.map(q => '• ' + q).join('\n')}\n\nPROPOSITION\n« ${c.equipe} Je peux passer voir votre installation et vous faire un devis gratuit, sans engagement.${c.offre} »\n\nOBJECTIONS\n• « J’ai déjà quelqu’un » → « Très bien ! Gardez notre numéro pour les urgences : nous intervenons sous 48 h. »\n• « Pas le temps » → « Je comprends. Quel moment vous arrangerait pour 10 minutes ? »\n• « C’est trop cher » → « Le devis est gratuit et le prix est annoncé avant toute intervention : vous savez tout avant. »\n• « Envoyez-moi un email » → « Avec plaisir, à quelle adresse ? »\n\nCONCLURE\nFixer un rendez-vous (jour + heure) ou une date de rappel.`;
   const visite = `À dire en arrivant (30 secondes) :\n« ${c.bonjour}, je viens de la part d’IloTech, l’entreprise informatique de ${c.ag.nom}. ${c.accroche} ${c.equipe} Je vous laisse ma carte : le devis est gratuit, il suffit d’un message WhatsApp au ${c.ag.tel}. »\n\nÀ regarder sur place : caisse, Wi-Fi client, caméras, ordinateur de l’accueil, présence sur Google Maps.`;
