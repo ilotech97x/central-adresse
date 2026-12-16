@@ -10,7 +10,7 @@ const ICO = { retour: svg('M15 6l-6 6 6 6'), cloche: svg('M6 16V11a6 6 0 1 1 12 
 // code de la page, titre, ouvert aux modérateurs
 const MODULES = [['', 'Tableau de bord', true], ['activite', 'Activité'], ['audience', 'Audience'], ['finances', 'Finances'], ['commissions', 'Commissions'],
   ['clients', 'Clients'], ['prospection', 'Prospection'], ['relances', 'Relances automatiques'], ['facturation', 'Suivi des factures'],
-  ['assistant', 'Demandes clients'], ['entreprises', 'Mes entreprises'],
+  ['assistant', 'Demandes clients'], ['stock', 'Stock'], ['entreprises', 'Mes entreprises'],
   ['applications', 'Applications'], ['abonnes', 'Abonnés NEXORA'], ['connexions', 'Connexions et robots'], ['flux', 'Flux'], ['territoires', 'Territoires'], ['configuration', 'Configuration'],
   ['partenaires', 'Partenaires', true], ['utilisateurs', 'Utilisateurs'], ['moderation', 'Modération', true], ['assistance', 'Assistance', true],
   ['securite', 'Sécurité']];
