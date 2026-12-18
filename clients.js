@@ -165,6 +165,10 @@ window.CRM = (() => {
               <label>Précision (facultatif)<input name="note" maxlength="300" placeholder="RDV jeudi 10 h…"></label></div><div class="actions"><button class="btn btn-p">Changer le statut</button></div></form>
             <form class="f" id="crmNote"><div class="ctl-grille-f"><label>Noter<select name="genre" class="champ"><option value="appel">Un appel</option><option value="whatsapp">Un message WhatsApp</option><option value="email">Un email</option><option value="rdv">Un rendez-vous</option><option value="note">Une note</option></select></label>
               <label>Ce qui a été dit<input name="texte" required maxlength="1500" placeholder="Rappeler lundi, veut un devis pour 3 postes…"></label></div><div class="actions"><button class="btn">Noter</button></div></form>
+            <form class="f" id="crmRepondre"><div class="ctl-grille-f"><label>Répondre par email<input name="sujet" required maxlength="200" placeholder="Objet de la réponse"></label></div>
+              <label>Message<textarea name="corps" required maxlength="6000" rows="5" placeholder="Bonjour, merci pour votre retour…"></textarea></label>
+              <div class="actions"><button class="btn btn-p">Envoyer par le robot</button></div>
+              <p class="petit muted">Le message part au prochain passage du robot d'envoi, puis il est tracé dans l'historique. STOP et liste noire sont vérifiés avant l'envoi.</p></form>
             <form class="f" id="crmDates"><div class="ctl-grille-f"><label>${f.genre === 'prospect' ? 'Prochain message au plus tôt le' : 'Me rappeler le'}<input name="prochaine_action" type="date" value="${esc(f.prochaine_action || '')}"></label>
               <label>Pas de message automatique avant le<input name="pause_jusqu_a" type="date" value="${esc(f.pause_jusqu_a || '')}"></label></div><div class="actions"><button class="btn">Enregistrer les dates</button></div></form>
             <div class="actions crm-actions">${f.nx_client_id ? `<a class="btn btn-p" href="${GESTION}#/devis" data-nxorg="${esc(r.org_id)}">Faire un devis ou une facture</a>` : `<button type="button" class="btn btn-p" id="crmConvertir">${f.genre === 'prospect' ? 'Devient client : préparer devis et factures' : 'Préparer devis et factures'}</button>`}
@@ -201,6 +205,10 @@ window.CRM = (() => {
         return occupe(b, async () => { await rpc('crm_statut', { p_id: id, p_statut: fo.statut.value, p_note: fo.note.value.trim() || null }); toast('Statut changé.'); recharger(); });
       }
       if (fo.id === 'crmNote') return occupe(b, async () => { await rpc('crm_noter', { p_id: id, p_genre: fo.genre.value, p_texte: fo.texte.value }); toast('Noté.'); recharger(); });
+      if (fo.id === 'crmRepondre') {
+        if (!await UI.confirmer('Envoyer cet email ? Il partira au prochain passage du robot d\'envoi.', { titre: 'Répondre par email', oui: 'Envoyer', non: 'Annuler' })) return;
+        return occupe(b, async () => { await rpc('crm_repondre', { p_id: id, p_sujet: fo.sujet.value, p_corps: fo.corps.value }); toast('En file : il part au prochain passage du robot.'); recharger(); });
+      }
       if (fo.id === 'crmDates') return occupe(b, async () => { await rpc('crm_enregistrer', { p_id: id, p: { prochaine_action: fo.prochaine_action.value, pause_jusqu_a: fo.pause_jusqu_a.value } }); toast('Dates enregistrées.'); recharger(); });
     };
   };
