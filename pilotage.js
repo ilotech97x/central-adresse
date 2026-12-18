@@ -306,7 +306,7 @@ APP.pages.audience = async () => {
   if (!garde('audience')) return;
   attente();
   const jours = Number(param().jours) || 30;
-  const r = await q(sb.rpc('mesures_resume', { jours })).catch(() => null);
+  const [r, campagnes] = await Promise.all([q(sb.rpc('mesures_resume', { jours })).catch(() => null), q(sb.rpc('campagnes_resume', { jours })).catch(() => [])]);
   if (r === null) return vue(page('Audience', INSTALLER));
   const tot = k => r.series.reduce((t, x) => t + Number(x[k] || 0), 0), app = a => esc(NOMS_MESURE[a] || a);
   const ligne = (cols, num) => `<tr>${cols.map((c, i) => i === 0 ? `<th scope="row">${c}</th>` : `<td class="${num.includes(i) ? 'num' : ''}">${c}</td>`).join('')}</tr>`;
@@ -316,6 +316,7 @@ APP.pages.audience = async () => {
       ['Sur téléphone', Math.round(100 * Number(ap.mobile || 0) / totAp) + ' %', 'des pages vues']].map(([a, b, c]) => `<div class="ctl-kpi"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('')}</div>
     <div class="courbes">${courbe(r.series, 'vues', 'Pages vues par jour', nbFr, '#0E7490')}${courbe(r.series, 'clics', 'Clics par jour', nbFr, '#7C3AED')}</div>
     ${carte('Par application', table(['Application', 'Pages vues', 'Clics'], r.apps.map(x => ligne([app(x.app), nbFr(x.vues), nbFr(x.clics)], [1, 2])), [1, 2]))}
+    ${carte('Campagnes vidéos (UTM)', table(['Vidéo / campagne', 'Plateforme', 'Application', 'Vues site', 'Clics'], (campagnes || []).map(x => ligne([`<span class="mono">${esc(x.campagne)}</span>`, esc(x.source || '—'), app(x.app), nbFr(x.vues), nbFr(x.clics)], [3, 4])), [3, 4]))}
     ${carte('Pages les plus vues', table(['Page', 'Application', 'Vues'], r.pages.map(x => ligne([`<span class="mono">${esc(x.page)}</span>`, app(x.app), nbFr(x.nb)], [2])), [2]))}
     ${carte('Boutons les plus cliqués', table(['Bouton', 'Page', 'Application', 'Clics'], r.clics.map(x => ligne([esc(x.cible), `<span class="mono">${esc(x.page)}</span>`, app(x.app), nbFr(x.nb)], [3])), [3]))}
     <p class="petit muted">Mesure sans cookie ni donnée personnelle : aucun visiteur n’est identifié, seulement des compteurs par jour (conservés 13 mois). Les navigateurs réglés sur « Ne pas me suivre » ne sont pas comptés.</p>`, periodes(jours, '#/audience')));
