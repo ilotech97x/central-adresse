@@ -106,12 +106,18 @@
   /* ---------- Monétisation ---------- */
   function rsVueMonetisation() {
     const T = RS.tab;
-    rsEl('rsVue').innerHTML = `<h3>Offres</h3><p class="rs-aide">Les prix sont décidés par Erwan : aucun prix n’est inventé. Une offre sans prix ne peut pas être facturée.</p>
-      <table class="rs-tableau"><thead><tr><th>Offre</th><th>Prix</th><th>Active</th></tr></thead><tbody>${T.offres.map(o =>
-        `<tr><td><b>${rsE(o.nom)}</b><br><span class="rs-aide">${rsE(o.description || '')}</span>${o.etiquette ? `<br><span class="rs-pastille ok">Étiquette « ${rsE(o.etiquette)} » en première ligne</span>` : ''}</td>
-         <td>${o.prix == null ? '<span class="rs-prix-vide">prix à fixer par Erwan</span>' : rsE(o.prix) + ' ' + rsE(o.devise)}</td><td>${o.actif ? 'oui' : 'non'}</td></tr>`).join('')}</tbody></table>
-      <h3>Commandes</h3>${T.commandes.length ? `<table class="rs-tableau"><thead><tr><th>Offre</th><th>Client</th><th>Territoire</th><th>Statut</th></tr></thead><tbody>${T.commandes.map(c =>
-        `<tr><td>${rsE(c.offre)}</td><td>${rsE(c.client_nom || '')}</td><td>${rsE(c.territoire || '')}</td><td>${rsE(c.statut)}</td></tr>`).join('')}</tbody></table>` : '<p class="rs-vide">Aucune commande.</p>'}
+    const sta = { brouillon: 'demande reçue', a_payer: 'à payer', payee: 'payée', annulee: 'annulée' };
+    const sui = { brouillon: [['a_payer', 'À payer'], ['annulee', 'Annuler']], a_payer: [['payee', 'Payée'], ['annulee', 'Annuler']] };
+    rsEl('rsVue').innerHTML = `<h3>Offres</h3><p class="rs-aide">Prix de lancement proposés : changez-les ici, ils s’affichent aussitôt dans Tropik. Aucun paiement n’est encaissé automatiquement. Une offre sans prix ne peut pas être active.</p>
+      <table class="rs-tableau"><thead><tr><th>Offre</th><th>Prix et activation</th></tr></thead><tbody>${T.offres.map(o =>
+        `<tr><td><b>${rsE(o.nom)}</b> <span class="rs-aide">(${rsE(o.cible || '')}${o.unite ? ', ' + rsE(o.unite) : ''})</span><br><span class="rs-aide">${rsE(o.description || '')}</span>${o.etiquette ? `<br><span class="rs-pastille ok">Étiquette « ${rsE(o.etiquette)} » en première ligne</span>` : ''}</td>
+         <td><form class="rs-offre" data-code="${rsE(o.code)}"><input name="prix" type="number" step="0.01" min="0" max="100000" value="${o.prix == null ? '' : rsE(o.prix)}" placeholder="prix" aria-label="Prix de ${rsE(o.nom)}" required> ${rsE(o.devise)}
+           <label><input type="checkbox" name="actif"${o.actif ? ' checked' : ''}> active</label> <button type="submit">Enregistrer</button></form></td></tr>`).join('')}</tbody></table>
+      <h3>Demandes et commandes</h3><p class="rs-aide">Une « demande reçue » vient de Tropik : contactez la personne, puis passez-la « à payer », puis « payée » une fois encaissé hors de l’application.</p>
+      ${T.commandes.length ? `<table class="rs-tableau" id="rsCommandes"><thead><tr><th>Offre</th><th>Client</th><th>Montant</th><th>Statut</th><th></th></tr></thead><tbody>${T.commandes.map(c =>
+        `<tr data-id="${rsE(c.id)}"><td>${rsE(c.offre)}${c.texte_pub ? `<br><span class="rs-aide">${rsE(c.texte_pub)}</span>` : ''}</td><td>${rsE(c.client_nom || '')}<br><span class="rs-aide">${rsE(c.territoire || '')}</span></td>
+         <td>${c.montant == null ? '' : rsE(c.montant) + ' ' + rsE(c.devise || '')}</td><td>${rsE(sta[c.statut] || c.statut)}</td>
+         <td>${(sui[c.statut] || []).map(([k, n]) => `<button type="button" data-cmd="${k}" data-id="${rsE(c.id)}">${n}</button>`).join(' ')}</td></tr>`).join('')}</tbody></table>` : '<p class="rs-vide">Aucune demande.</p>'}
       <h3>Emplacements</h3>${T.emplacements.length ? `<table class="rs-tableau"><thead><tr><th>Nom</th><th>Type</th><th>Territoire</th><th>Capacité / jour</th></tr></thead><tbody>${T.emplacements.map(e =>
         `<tr><td>${rsE(e.nom)}</td><td>${rsE(e.type)}</td><td>${rsE(e.territoire)}</td><td>${rsE(e.capacite_jour ?? '')}</td></tr>`).join('')}</tbody></table>` : '<p class="rs-vide">Aucun emplacement défini.</p>'}`;
   }
@@ -128,6 +134,7 @@
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('button'); if (!b || !document.querySelector('.reseau-page')?.contains(b)) return;
     if (b.dataset.tab) { RS.onglet = b.dataset.tab; return rsAfficher(); }
+    if (b.dataset.cmd) { const r = await rsSafe(() => rsRpc('rs_commande_statut', { p_id: b.dataset.id, p_statut: b.dataset.cmd })); if (r !== null) { rsToast('Demande mise à jour'); rsAfficher(); } return; }
     if (b.id === 'rsExpirer') { const n = await rsSafe(() => rsRpc('rs_expirer')); if (n !== null) { rsToast(n + ' annonce(s) expirée(s)'); rsAfficher(); } return; }
     if (b.id === 'rsUrgence') {
       const urg = RS.tab.reglages?.arret_urgence === true;
@@ -149,6 +156,11 @@
   });
   document.addEventListener('submit', async ev => {
     const f = ev.target;
+    if (f.classList.contains('rs-offre')) {
+      ev.preventDefault(); const d = new FormData(f);
+      const r = await rsSafe(() => rsRpc('rs_offre_maj', { p_code: f.dataset.code, p_prix: Number(d.get('prix')), p_actif: d.get('actif') === 'on' }));
+      if (r !== null) { rsToast('Offre enregistrée'); rsAfficher(); } return;
+    }
     if (f.classList.contains('rs-corr')) {
       ev.preventDefault(); const d = new FormData(f), c = {};
       ['titre', 'prix', 'commune', 'categorie', 'etat'].forEach(k => { const v = String(d.get(k) ?? '').trim(); if (v !== '' || k === 'prix') c[k] = v; });

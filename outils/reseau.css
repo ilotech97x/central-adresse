@@ -21,3 +21,6 @@
 .reseau-page .rs-urgence.actif{background:#16a34a}
 .reseau-page .rs-filtres{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .reseau-page .rs-photo-ref{display:flex;align-items:center;justify-content:center;text-align:center;font-size:.75rem;padding:6px;box-sizing:border-box;color:var(--muted,#555)}
+
+.reseau-page .rs-offre{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.reseau-page .rs-offre input[type=number]{width:96px}
