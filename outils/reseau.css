@@ -1,0 +1,23 @@
+/* ILO Central · Réseau : file de validation, territoires, monétisation, réglages */
+.reseau-page .rs-carte{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap}
+.reseau-page .rs-photo{width:96px;height:96px;object-fit:cover;border-radius:8px;background:var(--line)}
+.reseau-page .rs-corps{flex:1;min-width:220px;display:flex;flex-direction:column;gap:4px}
+.reseau-page .rs-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.reseau-page .rs-actions button,.reseau-page .rs-bouton{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}
+.reseau-page .rs-actions button[data-act="valider"]{background:#16a34a;color:#fff;border-color:#16a34a}
+.reseau-page .rs-actions button[data-act="refuser"]{color:var(--err)}
+.reseau-page .rs-score{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;font-weight:700;background:#e5e7eb}
+.reseau-page .rs-score.haut{background:#bbf7d0}.reseau-page .rs-score.bas{background:#fecaca}
+.reseau-page .rs-pastille{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;background:#e5e7eb;margin-right:4px}
+.reseau-page .rs-pastille.ko{background:#fecaca}.reseau-page .rs-pastille.ok{background:#bbf7d0}
+.reseau-page .rs-vide,.reseau-page .rs-aide{color:var(--muted)}
+.reseau-page .rs-alerte{background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:16px;font-weight:600}
+.reseau-page .rs-prix-vide{color:#b45309;font-weight:600}
+.reseau-page .rs-tableau{width:100%;border-collapse:collapse}
+.reseau-page .rs-tableau th,.reseau-page .rs-tableau td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.reseau-page .rs-champ{display:flex;flex-direction:column;gap:2px;margin:6px 0}
+.reseau-page .rs-champ input,.reseau-page .rs-champ select,.reseau-page .rs-champ textarea{font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px}
+.reseau-page .rs-urgence{display:block;width:100%;max-width:520px;padding:22px;border:0;border-radius:14px;background:#dc2626;color:#fff;font:inherit;font-size:20px;font-weight:800;cursor:pointer;margin:10px 0}
+.reseau-page .rs-urgence.actif{background:#16a34a}
+.reseau-page .rs-filtres{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.reseau-page .rs-photo-ref{display:flex;align-items:center;justify-content:center;text-align:center;font-size:.75rem;padding:6px;box-sizing:border-box;color:var(--muted,#555)}

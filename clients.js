@@ -245,7 +245,8 @@ window.CRM = (() => {
       ${carte('Studio, compte par appli', blocStudio + '<p class="petit muted">Bilan envoyé chaque heure par Studio (réseaux actifs, publications des 24 h).</p>')}
       ${carte(`Réponses et emails à valider · ${nbFr(af.length)}`, blocAFaire(af) + (af.some(x => x.genre === 'valider_email') ? '<div class="actions"><button type="button" class="btn btn-p" id="crmToutValider">Tout valider</button></div>' : ''))}
       ${carte('Ajouter des entreprises', `<p>Le robot en trouve tout seul. Pour en ajouter vous-même : <a href="#/clients">Clients › Ajouter une fiche</a> (genre « Prospect »), ou la <a href="outils/prospection.html">recherche avancée</a> (journal officiel, annuaire des entreprises, carte).</p>
-        <p class="petit muted">Listes noire et blanche : <a href="#/relances">Relances automatiques</a>.</p>`)}`,
+        <p class="petit muted">Listes noire et blanche : <a href="#/relances">Relances automatiques</a>.</p>
+        <p class="petit muted">Réseau WhatsApp, Tropik, Actu : <a href="outils/reseau.html">valider les annonces et actualités</a>.</p>`)}`,
       `<div class="ctl-droite"><button type="button" class="btn btn-s" id="crmLancer">Mettre à jour maintenant</button></div>`));
     brancherActions(() => APP.pages.prospection());
     if (dispo2) chargerEnvoyes();

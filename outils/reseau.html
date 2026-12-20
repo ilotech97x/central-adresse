@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr" class="garde-attente">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Réseau · ILO Central</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="../site/img/favicon.png">
+  <link rel="stylesheet" href="garde.css?v=1">
+  <link rel="stylesheet" href="../site/style.css?v=106">
+  <link rel="stylesheet" href="gestion.css?v=100">
+  <link rel="stylesheet" href="reseau.css?v=1">
+</head>
+<body class="page-doc gestion-page reseau-page">
+  <header class="top">
+    <a class="brand" href="../" aria-label="ILO Central">
+      <img class="logo" src="../site/img/logo-ilo.webp" alt="" width="64" height="38">
+      <span class="brand-text"><b>Ilo<span>Tech</span> <em class="it">RÉSEAU</em></b><span class="mono">WhatsApp, Tropik, Actu : valider avant de publier</span></span>
+    </a>
+    <span id="rsEtat" class="status mono"></span>
+    <div class="top-actions">
+      <a class="btn btn-head" href="../">← ILO Central</a>
+    </div>
+  </header>
+  <main class="g-main">
+    <nav class="g-tabs" id="rsTabs" aria-label="Réseau"></nav>
+    <section id="rsVue"></section>
+  </main>
+  <div id="rsToast" class="g-toast" role="status" aria-live="polite" hidden></div>
+  <script src="../config.js?v=1"></script>
+  <script src="../lib/supabase.js?v=2.45.4"></script>
+  <script src="garde.js?v=1"></script>
+  <script src="reseau.js?v=1"></script>
+</body>
+</html>
