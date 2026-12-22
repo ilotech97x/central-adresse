@@ -129,7 +129,7 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(-
 .puces-v .on,.puces-v [aria-pressed=true]{background:var(--canne);color:#fff}
 .seg{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:4px;padding:4px;border-radius:14px;background:var(--doux-fond)}
 .seg button,.seg a{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--encre);font:800 15px var(--police);cursor:pointer;text-decoration:none;display:grid;place-items:center;padding:0 6px;text-align:center}
-.seg .on,.seg [aria-pressed=true]{background:var(--surface);box-shadow:0 1px 3px rgba(58,20,8,.12)}
+.seg .on,.seg [aria-pressed=true],.seg [aria-current=page]{background:var(--surface);box-shadow:0 1px 3px rgba(58,20,8,.12)}
 .seg-lagon{background:var(--lagon-doux)}.seg-lagon .on,.seg-lagon [aria-pressed=true]{color:var(--lagon-fonce)}
 .onglets-s{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--ligne)}
 .onglets-s::-webkit-scrollbar{display:none}

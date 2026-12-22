@@ -31,7 +31,15 @@ const date = d => d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).to
 const dateHeure = d => d ? new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 const aujourdhui = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const tag = ([c, t]) => `<span class="tag ${c}">${esc(t)}</span>`;
-async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
+// une page quittée pendant son chargement ne doit pas revenir écraser la suivante : ses lectures (GET) restent sans suite ; les écritures vont toujours au bout
+let navJeton = 0;
+const qBrut = async p => { const { data, error } = await p; if (error) throw error; return data; };
+async function garder(p) {
+  const j = navJeton;
+  try { const r = await p; if (j === navJeton) return r; } catch (e) { if (j === navJeton) throw e; }
+  return new Promise(() => {});
+}
+const q = p => p?.method === 'GET' ? garder(qBrut(p)) : qBrut(p);
 function toast(m, ko = false) { const t = document.createElement('div'); t.className = 'toast' + (ko ? ' ko' : ''); t.textContent = m; t.setAttribute('role', 'status'); document.body.appendChild(t); setTimeout(() => t.remove(), ko ? 6000 : 3200); }
 function erreur(e) {
   const m = String(e?.message || e || '');
@@ -78,16 +86,26 @@ const DROITS = { crm: ['proprietaire', 'admin', 'commercial'], ventes: ['proprie
 // affichage seulement : la base vérifie aussi. Un employé ne lit rien de l'entreprise : il n'a que « Mon espace ».
 const peut = d => !!ROLE && (d === 'lire' ? ROLE !== 'employe' : (['achats', 'stock', 'tresorerie', 'rh'].includes(d) ? ERP : d === 'recrutement' ? REC : true) && (DROITS[d] || []).includes(ROLE));
 
+// modules installés dans la base (les sept tests partent ensemble : un seul aller-retour). 22/12 : lancés une fois CONNECTÉ ; avant, ils partaient au
+// démarrage, la base les refusait aux visiteurs, et Recrutement, Modèles et Abonnement restaient cachés après la connexion jusqu'au rechargement.
+let modulesVus = null;
+const detecterModules = () => modulesVus ||= (async () => {
+  const existe = t => sb.from(t).select('id').limit(1).then(r => !r.error, () => false);
+  [ERP, COMM, PORTAIL, EQ, REC, ABO, MOD] = await Promise.all([...['nx_fournisseurs', 'nx_modeles_email', 'nx_echeances', 'nx_creneaux', 'nx_offres'].map(existe),
+    sb.rpc('nx_abonnement_version').then(r => !r.error, () => false), sb.rpc('nx_modeles_version').then(r => !r.error, () => false)]);   // nx_plans est fermée (revoke) : on teste la fonction, pas la table
+  if (!ERP) modulesVus = null;   // réseau coupé : on redemandera à la prochaine session
+})();
 async function chargerSession() {
   moi = null; profil = null; ORGS = []; ORG = null; ROLE = null; if (!PRET) return;
   moi = (await sb.auth.getSession()).data.session?.user || null;
   if (!moi) return;
-  [profil, ORGS] = await Promise.all([q(sb.from('profiles').select('id, prenom, nom, role').eq('id', moi.id).maybeSingle()), chargerOrgs()]);
+  await detecterModules();
+  [profil, ORGS] = await Promise.all([qBrut(sb.from('profiles').select('id, prenom, nom, role').eq('id', moi.id).maybeSingle()), chargerOrgs()]);
   choisirOrg(lire('nxOrg'));
   await chargerAbo();
 }
 async function chargerOrgs() {
-  const [l, f] = await Promise.all([q(sb.from('nx_membres').select('role, org_id, nx_organisations(*)').eq('user_id', moi.id)), EQ ? q(sb.rpc('nx_mes_fiches')).catch(() => []) : []]);
+  const [l, f] = await Promise.all([qBrut(sb.from('nx_membres').select('role, org_id, nx_organisations(*)').eq('user_id', moi.id)), EQ ? qBrut(sb.rpc('nx_mes_fiches')).catch(() => []) : []]);
   FICHES = new Set(f || []);
   return l.filter(x => x.nx_organisations && !!x.nx_organisations.interne === MODE_CENTRAL).map(x => ({ ...x.nx_organisations, role: x.role })).sort((a, b) => a.demo - b.demo || a.nom.localeCompare(b.nom));
 }
@@ -98,7 +116,7 @@ async function rechargerOrgs(id) { ORGS = await chargerOrgs(); choisirOrg(id || 
 async function chargerAbo() {
   ABO_ETAT = null;
   if (!ABO || !ORG) return;
-  ABO_ETAT = await q(sb.rpc('nx_abonnement_etat', { org: ORG.id })).catch(() => null);
+  ABO_ETAT = await qBrut(sb.rpc('nx_abonnement_etat', { org: ORG.id })).catch(() => null);
 }
 const aboExpire = () => !!(ABO_ETAT && ABO_ETAT.exige && !ABO_ETAT.actif && !ABO_ETAT.demo);
 
@@ -229,6 +247,7 @@ const chargerModules = () => modulesP || (modulesP = Promise.all(FICHIERS_DIFFER
   document.head.appendChild(s);
 }))));
 async function rendre() {
+  const tour = ++navJeton;
   const h = (location.hash || '#/').split('?')[0], parts = h.split('/').slice(1), nom = parts[0] || '';
   window.scrollTo(0, 0); document.title = MODE_CENTRAL ? 'ILO Central · Devis et factures' : 'NEXORA — The Business Operating System';
   try {
@@ -248,6 +267,7 @@ async function rendre() {
     if (!page) return vue(vide('Page introuvable', '', '<a class="btn" href="#/">Tableau de bord</a>'));
     await page(...parts.slice(1));
   } catch (e) {
+    if (tour !== navJeton) return;
     console.error(e);
     const html = `<div class="erreur-p"><h2>Oups</h2><p class="muted">${esc(erreur(e))}</p><a class="btn" href="#/">Retour</a></div>`;
     if ($('#page')) vue(html); else document.body.innerHTML = html;
@@ -257,10 +277,6 @@ function demarrer() {
   window.addEventListener('hashchange', rendre);
   (async () => {
     if (PRET) {
-      const existe = t => sb.from(t).select('id').limit(1).then(r => !r.error, () => false);   // modules installés dans la base
-      // les six tests partent ensemble (un seul aller-retour réseau au démarrage, 27/11 : performance)
-      [ERP, COMM, PORTAIL, EQ, REC, ABO, MOD] = await Promise.all([...['nx_fournisseurs', 'nx_modeles_email', 'nx_echeances', 'nx_creneaux', 'nx_offres'].map(existe),
-        sb.rpc('nx_abonnement_version').then(r => !r.error, () => false), sb.rpc('nx_modeles_version').then(r => !r.error, () => false)]);   // nx_plans est fermée (revoke) : on teste la fonction, pas la table
       sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { moi = null; ORG = null; } }); await chargerSession().catch(e => console.error(e));
     }
     rendre();

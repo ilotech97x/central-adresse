@@ -1,7 +1,7 @@
 /* NEXORA — design system (thème clair et sombre). Palette : nuit #101827, profond #172B46, cyan #20C8F5, violet #8067F5, blanc #F4F7FB. */
 :root{
   --fond:#F4F7FB;--surface:#fff;--surface2:#EEF2F8;--ligne:#E2E8F0;--texte:#101827;--doux:#5B6B82;--titre:#0B1220;
-  --nuit:#101827;--profond:#172B46;--cyan:#20C8F5;--cyan-f:#0E9CC4;--violet:#8067F5;--violet-f:#6A50E8;
+  --nuit:#101827;--profond:#172B46;--cyan:#20C8F5;--cyan-f:#0A7089;--ok-t:#0B7343;--att-t:#96500A;--ko-t:#C02A1E;--violet:#8067F5;--violet-f:#6A50E8;
   --accent:linear-gradient(135deg,#20C8F5,#8067F5);--ok:#12B76A;--ok-d:#E3F8EE;--att:#F79009;--att-d:#FEF3E2;--ko:#F04438;--ko-d:#FDECEC;--info-d:#E6F8FE;
   --r:12px;--r2:16px;--ombre:0 1px 2px rgba(16,24,39,.06),0 8px 24px rgba(16,24,39,.06);
   --police:'Inter','Manrope','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;--mono:ui-monospace,'Cascadia Mono',Consolas,monospace;
@@ -9,10 +9,10 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --fond:#0B1220;--surface:#101827;--surface2:#172B46;--ligne:#23324D;--texte:#E6EDF7;--doux:#93A3BA;--titre:#F4F7FB;
-  --ok-d:#0F2E24;--att-d:#33240C;--ko-d:#3A1618;--info-d:#0C2A36;--ombre:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);color-scheme:dark}}
+  --ok-d:#0F2E24;--att-d:#33240C;--ko-d:#3A1618;--info-d:#0C2A36;--cyan-f:#38C6EE;--ok-t:#3DDC97;--att-t:#FDB022;--ko-t:#FF8A80;--ombre:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);color-scheme:dark}}
 :root[data-theme=dark]{
   --fond:#0B1220;--surface:#101827;--surface2:#172B46;--ligne:#23324D;--texte:#E6EDF7;--doux:#93A3BA;--titre:#F4F7FB;
-  --ok-d:#0F2E24;--att-d:#33240C;--ko-d:#3A1618;--info-d:#0C2A36;--ombre:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);color-scheme:dark}
+  --ok-d:#0F2E24;--att-d:#33240C;--ko-d:#3A1618;--info-d:#0C2A36;--cyan-f:#38C6EE;--ok-t:#3DDC97;--att-t:#FDB022;--ko-t:#FF8A80;--ombre:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.55 var(--police);-webkit-font-smoothing:antialiased}
@@ -51,7 +51,7 @@ label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--doux)}
 
 /* badges */
 .tag{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--surface2);color:var(--doux);white-space:nowrap}
-.tag.ok{background:var(--ok-d);color:var(--ok)}.tag.att{background:var(--att-d);color:var(--att)}.tag.ko{background:var(--ko-d);color:var(--ko)}.tag.info{background:var(--info-d);color:var(--cyan-f)}
+.tag.ok{background:var(--ok-d);color:var(--ok-t)}.tag.att{background:var(--att-d);color:var(--att-t)}.tag.ko{background:var(--ko-d);color:var(--ko-t)}.tag.info{background:var(--info-d);color:var(--cyan-f)}
 .tag.violet{background:rgba(128,103,245,.14);color:var(--violet)}
 
 /* structure de l'application */
