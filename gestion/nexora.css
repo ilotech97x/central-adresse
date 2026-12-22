@@ -169,6 +169,7 @@ label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--doux)}
 .sur{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--cyan);margin-bottom:12px}
 .apercu{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;display:grid;gap:10px}
 .apercu .l{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14px}
+.sect>.sur{color:var(--cyan-f)}
 .sect{max-width:1200px;margin:0 auto;padding:60px 24px}
 .modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .module{background:var(--surface);border:1px solid var(--ligne);border-radius:var(--r2);padding:18px}
