@@ -407,3 +407,8 @@ a.piece:hover,a.piece:focus-visible{border-color:var(--cyan)}
 .mod-opts{border:1px solid var(--ligne);border-radius:var(--r2);padding:10px 12px;display:grid;gap:6px}.mod-opts legend{font-size:13px;font-weight:600;padding:0 4px}
 .mod-liens{list-style:none;margin:0;padding:0;display:grid;gap:8px}.mod-liens li{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 @media (max-width:760px){.mod-ligne{grid-template-columns:repeat(2,minmax(0,1fr))}.mod-ligne .c12,.mod-ligne .c6,.mod-ligne .c3{grid-column:1/-1}.mod-ligne .c2{grid-column:span 1}}
+/* en-tête public sur téléphone : une seule ligne, rien ne dépasse */
+.pub-haut{gap:10px}.pub-haut .actions{flex-wrap:nowrap;flex:none}.pub-haut .btn{white-space:nowrap}
+@media (max-width:480px){.pub-haut{padding:12px 16px}.pub-haut .actions{gap:6px}.pub-haut .btn{padding:0 11px;min-height:44px;font-size:13.5px;display:inline-flex;align-items:center}
+  .hero-nx .in{padding:40px 18px 48px;gap:28px}.hero-nx p{font-size:16.5px}.hero-nx .actions .btn{flex:1 1 auto;justify-content:center;min-height:48px}.sect{padding:40px 18px}}
+@media (max-width:374px){.pub-haut .marque{font-size:0;gap:0}}

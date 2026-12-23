@@ -212,6 +212,17 @@ const cartePartenaire = x => `<article class="ctl-carte ctl-part${x.propre ? ' c
     <p class="petit">${esc(x.email || '')}${x.telephone ? ` · <a href="${wa(x.telephone, 'Bonjour, ici IloTech pour la vérification de votre compte.')}" target="_blank" rel="noopener">${esc(x.telephone)} (WhatsApp)</a>` : ''}${LIEN_FICHE[x.type] ? ` · <a href="${LIEN_FICHE[x.type](x.id)}" target="_blank" rel="noopener">Voir la fiche</a>` : ''}</p>
     <form class="f ctl-decision" data-type="${x.type}" data-id="${esc(x.id)}"${x.propre ? ' data-propre="1"' : ''}><label>Motif en cas de refus <span class="aide">(envoyé au pro)</span><input name="motif" maxlength="500" placeholder="Photos floues, carte professionnelle expirée…"></label>
       <div class="actions"><button class="btn btn-ok" value="valider">Valider</button><button class="btn btn-ko" value="refuser">Refuser</button></div></form></div></article>`;
+// 23/12 : transporteurs et demandes de transport de Woolib « Livrer » (woolib/transport.sql) ; rien ne s'affiche tant que la base n'est pas à jour
+const ST_TR = { demande: ['att', 'À vérifier'], valide: ['ok', 'Vérifié'], refuse: ['ko', 'Refusé'], suspendu: ['ko', 'Suspendu'] };
+const ST_DEM = { ouverte: ['att', 'Sans transporteur'], acceptee: ['ok', 'Transporteur choisi'], en_cours: ['ok', 'En route'], terminee: ['gris', 'Terminée'], annulee: ['ko', 'Annulée'], expiree: ['gris', 'Date passée'] };
+function blocsTransport(trs, dem) {
+  const SV = { meuble: 'meubles', materiel: 'matériel', demenagement: 'déménagements' };
+  return (trs.length ? carte(`Transporteurs et déménageurs (${trs.length})`, `<p class="muted petit">Vérifiez le SIRET (annuaire-entreprises.data.gouv.fr) et la licence de transport avant de valider.</p><div class="ctl-liste">${trs.map(x => `<div class="ctl-ligne"><span><b>${esc(x.entreprise)}</b> ${tag(ST_TR[x.statut])}
+        <small>SIRET ${esc(x.siret)} · licence ${esc(x.licence)} · ${esc(x.vehicule)}, ${esc(String(x.volume_max))} m³ · ${x.services.map(s => SV[s]).join(', ')} · ${esc(x.territoire)}</small><small>${esc(x.nom)} · ${esc(x.email || '')} ${x.telephone ? `· <a href="${wa(x.telephone, 'Bonjour, ici IloTech pour la vérification de votre compte transporteur Woolib.')}" target="_blank" rel="noopener">${esc(x.telephone)} (WhatsApp)</a>` : ''} · ${x.faits} transport(s)</small></span>
+        <span class="actions">${x.statut !== 'valide' ? `<button type="button" class="btn btn-s btn-ok" data-tr="${x.id}" data-v="valide">Valider</button>` : ''}${x.statut === 'demande' ? `<button type="button" class="btn btn-s btn-ko" data-tr="${x.id}" data-v="refuse">Refuser</button>` : x.statut === 'valide' ? `<button type="button" class="btn btn-s btn-ko" data-tr="${x.id}" data-v="suspendu">Suspendre</button>` : ''}</span></div>`).join('')}</div>`) : '')
+    + (dem.length ? carte(`Demandes de transport (${dem.filter(x => x.statut === 'ouverte').length} ouverte(s))`, `<div class="ctl-liste">${dem.map(x => `<div class="ctl-ligne"><span><b>${esc(x.depart)} → ${esc(x.arrivee)}</b> ${tag(x.statut === 'ouverte' && x.nb_devis ? ['ok', x.nb_devis + ' devis reçu(s)'] : ST_DEM[x.statut])}
+        <small>${esc(SV[x.type])} · ${esc(String(x.volume_m3))} m³ · ${x.jour ? 'le ' + new Date(x.jour + 'T12:00').toLocaleDateString('fr-FR') : 'date à convenir'} · ${esc(x.territoire)} · ${esc(x.client || '')}${x.prix ? ' · ' + eur(x.prix) : ''}${x.telephone ? ` · <a href="tel:${esc(x.telephone)}">${esc(x.telephone)}</a>` : ''}</small></span></div>`).join('')}</div>`) : '');
+}
 APP.pages.partenaires = async () => {
   if (!garde('partenaires')) return;
   attente();
@@ -219,13 +230,15 @@ APP.pages.partenaires = async () => {
   const [l, chs] = await Promise.all([q(sb.rpc(APPLIS.dispo ? 'central_file' : 'file_validation_contacts')).catch(() => null),
     voitChauffeurs ? q(sb.from('chauffeurs').select('*').neq('statut', 'demande').order('created_at', { ascending: false }).limit(200)).catch(() => []) : []]);
   if (l === null) return vue(page('Partenaires', INSTALLER));
-  majCompteurs({ partenaires: l.length });
+  const [trs, dem] = voitChauffeurs ? await Promise.all([q(sb.rpc('transporteurs_admin')).catch(() => []), q(sb.rpc('transports_admin')).catch(() => [])]) : [[], []];
+  majCompteurs({ partenaires: l.length + trs.filter(x => x.statut === 'demande').length });
   const ids = chs.map(x => x.id);
   const [pr, ct] = ids.length ? await Promise.all([q(sb.from('profiles').select('id, prenom, nom').in('id', ids)).catch(() => []), q(sb.from('contacts').select('*').in('id', ids)).catch(() => [])]) : [[], []];
   const n = k => l.filter(x => !k || x.type === k).length, liste = l.filter(x => !f || x.type === f);
   vue(page('Partenaires', `<p class="muted">Une seule file pour Woolib, EventPass et Kaz An Nou. Appelez le pro au moindre doute ; un refus est toujours motivé, et le motif lui est envoyé.</p>
     <div class="puces" role="group" aria-label="Type">${TYPES_P.filter(([k]) => !k || n(k) || k === f).map(([k, t]) => `<a href="#/partenaires${k ? '?type=' + k : ''}" class="${f === k ? 'on' : ''}" ${f === k ? 'aria-current="true"' : ''}>${t} (${n(k)})</a>`).join('')}</div>
     ${liste.length ? `<div class="ctl-file">${liste.map(cartePartenaire).join('')}</div>` : '<div class="vide-etat"><h3>Rien à valider</h3><p class="muted">Les nouvelles demandes apparaîtront ici.</p></div>'}
+    ${!f ? blocsTransport(trs, dem) : ''}
     ${chs.length && (!f || f === 'chauffeur') ? carte(`Chauffeurs et livreurs déjà vérifiés (${chs.length})`, `<div class="ctl-liste">${chs.map(x => { const p = pr.find(y => y.id === x.id), c = ct.find(y => y.id === x.id);
       return `<div class="ctl-ligne"><span><b>${esc(p ? `${p.prenom} ${p.nom}` : '')}</b> ${tag(ST_CH[x.statut])} <span class="tag">${esc(x.type.toUpperCase())}</span>
         <small>${x.numero_carte ? 'Carte ' + esc(x.numero_carte) + ' · ' : ''}${esc(x.vehicule)} ${esc(x.couleur || '')} ${x.immatriculation ? '· ' + esc(x.immatriculation) : ''} · ${esc(x.territoire)}${c?.telephone ? ' · ' + esc(c.telephone) : ''}</small></span>
@@ -240,6 +253,13 @@ APP.pages.partenaires = async () => {
     catch (err) { toast(erreur(err), true); fo.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
   };
   $('#app').onclick = async e => {
+    const tr = e.target.closest('[data-tr]');
+    if (tr) {
+      const v = tr.dataset.v, motif = v === 'valide' ? null : prompt(`Motif (envoyé au transporteur) :`); if (v !== 'valide' && !motif) return;
+      if (v === 'valide' && !confirm('SIRET et licence de transport vérifiés ? Ce transporteur verra les demandes et enverra des devis.')) return;
+      try { await q(sb.rpc('decider_transporteur', { cible: tr.dataset.tr, decision: v, p_motif: motif })); toast('C’est fait : le transporteur est prévenu.'); APP.pages.partenaires(); } catch (err) { toast(erreur(err), true); }
+      return;
+    }
     const b = e.target.closest('[data-ch]'); if (!b) return;
     if (b.dataset.v === 'suspendu' && !confirm('Suspendre ce chauffeur ? Il ne recevra plus de courses ni de livraisons.')) return;
     try { await q(sb.from('chauffeurs').update({ statut: b.dataset.v }).eq('id', b.dataset.ch)); toast('C’est fait.'); APP.pages.partenaires(); } catch (err) { toast(erreur(err), true); }

@@ -249,7 +249,7 @@ const chargerModules = () => modulesP || (modulesP = Promise.all(FICHIERS_DIFFER
 async function rendre() {
   const tour = ++navJeton;
   const h = (location.hash || '#/').split('?')[0], parts = h.split('/').slice(1), nom = parts[0] || '';
-  window.scrollTo(0, 0); document.title = MODE_CENTRAL ? 'ILO Central · Devis et factures' : 'NEXORA — The Business Operating System';
+  window.scrollTo(0, 0); document.title = MODE_CENTRAL ? 'ILO Central · Devis et factures' : 'NEXORA — La gestion de votre entreprise';
   try {
     if (!PRET) { document.body.innerHTML = '<div class="carte-auth"><div class="carte"><h1>NEXORA</h1><p>Ouverture très bientôt.</p></div></div>'; return; }
     if (MODE_CENTRAL && NX.garde) { const g = NX.garde(nom); if (g) return await g; }   // accès réservé à l'administrateur (mode.js)

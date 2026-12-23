@@ -17,7 +17,7 @@ const MODULES = [['👥', 'CRM', 'Clients, prospects, contacts, pipeline commerc
   ['🤖', 'NEXORA Intelligence', 'Un assistant qui analyse vos chiffres et prépare devis et relances, avec votre validation.', 'Prévu']];
 
 NX.publiques[''] = async () => {
-  pub(`${hautPublic()}<section class="hero-nx"><div class="in"><div><span class="sur">The Business Operating System</span>
+  pub(`${hautPublic()}<section class="hero-nx"><div class="in"><div><span class="sur">La gestion de votre entreprise</span>
       <h1>Toute l’entreprise. <em>Un seul espace.</em></h1>
       <p>Clients, devis et factures, achats, stock, trésorerie, TVA et équipe : toute la gestion reliée, partagée avec votre équipe et votre comptable. Pensé pour les indépendants, les TPE et les PME des Antilles, de Guyane, de La Réunion et d’ailleurs.</p>
       <div class="actions" style="margin-top:22px"><a class="btn btn-a" href="#/inscription">Créer mon espace</a><a class="btn" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.25)" href="#/connexion">J’ai déjà un compte</a></div>
