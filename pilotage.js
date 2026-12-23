@@ -8,33 +8,37 @@
 const svg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICO = { retour: svg('M15 6l-6 6 6 6'), cloche: svg('M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4') };
 // code de la page, titre, ouvert aux modérateurs
-const MODULES = [['', 'Tableau de bord', true], ['activite', 'Activité'], ['audience', 'Audience'], ['finances', 'Finances'], ['commissions', 'Commissions'],
-  ['clients', 'Clients'], ['prospection', 'Prospection'], ['relances', 'Relances automatiques'], ['facturation', 'Suivi des factures'],
-  ['assistant', 'Demandes clients'], ['stock', 'Stock'], ['entreprises', 'Mes entreprises'],
-  ['applications', 'Applications'], ['abonnes', 'Abonnés NEXORA'], ['connexions', 'Connexions et robots'], ['flux', 'Flux'], ['territoires', 'Territoires'], ['configuration', 'Configuration'],
+const MODULES = [['jour', 'Ma journée'], ['recherche', 'Rechercher'], ['appels', 'Appels'], ['agenda', 'Agenda'], ['clients', 'Clients'], ['affaires', 'Affaires'], ['assistant', 'Demandes clients'],
+  ['prospection', 'Prospection'], ['relances', 'Relances automatiques'], ['facturation', 'Suivi des factures'], ['stock', 'Stock'], ['entreprises', 'Mes entreprises'],
+  ['', 'Tableau de bord', true], ['activite', 'Activité'], ['audience', 'Audience'], ['finances', 'Finances'], ['commissions', 'Commissions'],
   ['partenaires', 'Partenaires', true], ['utilisateurs', 'Utilisateurs'], ['moderation', 'Modération', true], ['assistance', 'Assistance', true],
-  ['securite', 'Sécurité']];
-// intertitres du menu (maquette) : le premier module de chaque groupe porte l'intertitre
-const GROUPES = { '': 'Pilotage', clients: 'Clients et ventes', assistant: 'Mon entreprise', applications: 'Écosystème', partenaires: 'Communauté', securite: 'Compte' };
+  ['applications', 'Applications'], ['abonnes', 'Abonnés NEXORA'], ['connexions', 'Connexions et robots'], ['flux', 'Flux'], ['territoires', 'Territoires'], ['configuration', 'Configuration'], ['securite', 'Sécurité']];
+// 22/12 : menu rangé par usage. Le premier module de chaque groupe porte l'intertitre ; les groupes d'administration se replient (ordinateur)
+const GROUPES = { jour: 'Au quotidien', prospection: 'Vendre et facturer', '': 'Pilotage', partenaires: 'Communauté', applications: 'Réglages' };
+const REPLIES = ['Mes applis', 'Communauté', 'Réglages'];
+const replis = { lire: () => { try { return JSON.parse(localStorage.getItem('centralReplis')) || REPLIES; } catch (e) { return REPLIES; } }, garder: l => { try { localStorage.setItem('centralReplis', JSON.stringify(l)); } catch (e) { /* sans stockage : replis par défaut */ } } };
+const DE_SUIVI = ['jour', 'recherche', 'appels', 'agenda', 'affaires'];   // seulement si commun/central_suivi.sql est en base
 let mesModerations = [], compteurs = {}, auth2 = null;   // auth2 : niveau de connexion (aal1, aal2) et suivant
 // 29/11 : le marketing (Réseaux, Prospection, Rendez-vous, Être trouvé) est parti dans le hub marketing du PC : un seul lien (cahiers/MARKETING.md)
 const HUB = 'http://localhost:4010';
 const estAdmin = () => profil?.role === 'admin';
-const visibles = () => MODULES.filter(([k, , m]) => (estAdmin() || (m && mesModerations.length > 0)) && (k !== 'activite' || window.ACTIVITE?.dispo) && (!['clients', 'prospection', 'relances'].includes(k) || window.CRM?.dispo) && (k !== 'facturation' || window.CRM?.dispo2));   // Clients : seulement si commun/central_crm.sql est en base   // « Activité » : seulement si commun/central_activite.sql est en base
+const visibles = () => MODULES.filter(([k, , m]) => (estAdmin() || (m && mesModerations.length > 0)) && (!DE_SUIVI.includes(k) || window.SUIVI?.dispo) && (k !== 'activite' || window.ACTIVITE?.dispo) && (!['clients', 'prospection', 'relances'].includes(k) || window.CRM?.dispo) && (k !== 'facturation' || window.CRM?.dispo2));   // Clients : seulement si commun/central_crm.sql est en base   // « Activité » : seulement si commun/central_activite.sql est en base
 
 const APP = {
-  nom: 'ILO Central', titre: 'ILO Central', accueilConnecte: '#/', sansInscription: true,
+  nom: 'ILO Central', titre: 'ILO Central', get accueilConnecte() { return estAdmin() && window.SUIVI?.dispo ? '#/jour' : '#/'; }, sansInscription: true,
   texteConnexion: 'Administration de l’écosystème IloTech : réservée à l’administrateur et aux modérateurs.',
   menu: () => [],
   // « Mes applis » (central_applis.sql) s'insère avant « Mon entreprise » (ou avant « Partenaires » pour un modérateur) ; « Gestion » : la gestion privée (clients, devis, factures…) des entreprises de l'écosystème
-  menuBas: () => { const v = moi ? visibles() : [], premier = v.find(([k]) => ['clients', 'assistant', 'partenaires'].includes(k))?.[0];
+  menuBas: () => { const v = moi ? visibles() : [], premier = v.find(([k]) => k === 'partenaires')?.[0], gestion = v.some(([k]) => k === 'facturation') ? 'facturation' : 'entreprises';
     return v.flatMap(([k, t]) => [...(k === premier ? APPLIS.menu() : []), ['#/' + k, '', t, compteurs[k] || 0],
-      ...(k === 'entreprises' && estAdmin() ? [['./gestion/', '', 'Devis et factures', 0], [HUB, '', 'Studio<small>Ouvre le Studio (vidéos et publications) sur ce PC</small>', 0]] : [])]); },
+      ...(k === gestion && estAdmin() ? [['./gestion/', '', 'Devis et factures', 0], ['./gestion/#/depenses', '', 'Dépenses', 0], ['./gestion/#/tresorerie', '', 'Trésorerie', 0]] : []),
+      ...(k === 'entreprises' && estAdmin() ? [[HUB, '', 'Studio<small>Ouvre le Studio (vidéos et publications) sur ce PC</small>', 0]] : [])]); },
   enteteRail: () => '<a class="rail-logo" href="#/">ILO Central</a>',
   apresNav: () => {
     if (!moi) return;
-    for (const [k, t] of Object.entries(GROUPES)) $(`#bas a[href="#/${k}"]`)?.insertAdjacentHTML('beforebegin', `<span class="rail-titre">${t}</span>`);
+    for (const [k, t] of Object.entries(GROUPES)) $(`#bas a[href="#/${k}"]:not(.rail-logo)`)?.insertAdjacentHTML('beforebegin', `<span class="rail-titre">${t}</span>`);
     $('#bas a[href^="#/appli/"]')?.insertAdjacentHTML('beforebegin', '<span class="rail-titre">Mes applis</span>');
+    replierMenu();
     const hub = $(`#bas a[href="${HUB}"]`); if (hub) { hub.target = '_blank'; hub.rel = 'noopener'; hub.classList.add('rail-hub'); }
     $('#bas').insertAdjacentHTML('beforeend', `<div class="rail-pied"><span>Connecté : ${estAdmin() ? 'administrateur' : 'modérateur (' + esc(mesModerations.join(', ')) + ')'}${auth2 ? ` · double authentification ${auth2.currentLevel === 'aal2' ? 'active' : 'à activer'}` : ''}</span>
       <span><a href="https://woolib.ilo-tech.com/">Woolib</a> · <a href="https://ilo-tech.com/pass/">EventPass</a> · <a href="https://immo.ilo-tech.com/">Kaz An Nou</a> · <a href="https://ilo-tech.com/nexora/">NEXORA</a></span><a href="#/deconnexion">Se déconnecter</a></div>`);
@@ -45,11 +49,25 @@ const APP = {
     try { auth2 = (await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data || null; } catch (e) { auth2 = null; }
     if (estAdmin() && window.ACTIVITE) await ACTIVITE.sonder();
     await APPLIS.sonder();
+    if (estAdmin() && window.SUIVI) await SUIVI.sonder();
     if (estAdmin() && window.CRM) await CRM.sonder();   // Clients, prospection, relances : cachés tant que commun/central_crm.sql n'est pas en base   // « Mes applis » : cachée tant que commun/central_applis.sql n'est pas en base
   },
   quitter: () => { const a = $('#app'); if (a) a.oninput = a.onsubmit = a.onclick = a.onchange = a.onpointermove = a.onpointerdown = a.onpointerleave = null; },
   pages: {}
 };
+
+// replis du menu : un groupe replié montre quand même la page ouverte et les pastilles (theme.css)
+function replierMenu() {
+  const l = replis.lire(); let groupe = null;
+  for (const el of [...$('#bas').children]) {
+    if (el.classList.contains('rail-titre')) {
+      const t = el.textContent; groupe = REPLIES.includes(t) ? t : null; if (!groupe) continue;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'rail-titre rail-repli'; b.textContent = t; b.setAttribute('aria-expanded', String(!l.includes(t)));
+      b.addEventListener('click', () => { const x = replis.lire(); replis.garder(x.includes(t) ? x.filter(y => y !== t) : [...x, t]); nav(); [...document.querySelectorAll('#bas .rail-repli')].find(z => z.textContent === t)?.focus(); });
+      el.replaceWith(b);
+    } else if (groupe && l.includes(groupe) && el.tagName === 'A' && !el.classList.contains('on') && !el.querySelector('.badge')) el.classList.add('rail-cache');
+  }
+}
 
 // ---------------------------------------------------------------- outils d'affichage
 const APPLI_U = { food: 'Woolib', move: 'Woolib', express: 'Woolib', events: 'EventPass', experiences: 'EventPass', living: 'Kaz An Nou', services: 'Kaz An Nou' };
@@ -64,7 +82,7 @@ const ROLES = { admin: 'administrateur', moderateur: 'modérateur', systeme: 'sy
 const eurC = n => n == null ? '—' : Math.round(Number(n)).toLocaleString('fr-FR') + ' €';
 const nbFr = n => Number(n || 0).toLocaleString('fr-FR');
 const ilYa = d => { const m = (Date.now() - new Date(d)) / 6e4; return m < 60 ? `il y a ${Math.max(1, Math.round(m))} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : m < 2880 ? 'hier' : `il y a ${Math.round(m / 1440)} j`; };
-const jourCourt = d => d ? fmt(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const jourCourt = d => d ? fmt(d, { day: 'numeric', month: 'short', year: 'numeric' }, String(d).length === 10 ? 'UTC' : undefined) : '—';   // date seule : sans fuseau, sinon la veille en Martinique
 const page = (titre, corps, droite = '') => `<div class="ctl-page"><header class="ctl-tete"><h1>${titre}</h1>${droite}</header>${corps}</div>`;
 const carte = (titre, corps, cls = '') => `<section class="ctl-carte ${cls}"><h2>${titre}</h2>${corps}</section>`;
 const periodes = (j, base) => `<div class="seg ctl-periodes" role="group" aria-label="Période">${[7, 30, 90, 365].map(x => `<a href="${base}?jours=${x}" aria-pressed="${x === j}">${x === 365 ? '1 an' : x + ' j'}</a>`).join('')}</div>`;

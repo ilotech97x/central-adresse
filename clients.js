@@ -161,6 +161,7 @@ window.CRM = (() => {
             <details><summary class="btn btn-s">Modifier</summary>${formFiche(f)}</details>`)}
           ${dispo2 ? carte('Mémoire : cette entreprise a-t-elle déjà été contactée ?', '<div id="crmMemoire" aria-live="polite"><p class="muted">Chargement…</p></div>') : ''}
           ${ap ? carte('Séquence de prospection', sequenceApercu(ap)) : ''}
+          ${window.SUIVI?.dispo ? carte('Agenda et affaires', '<div id="csFiche" aria-live="polite"><p class="muted">Chargement…</p></div>') : ''}
           ${carte('Suivi', `<form class="f" id="crmStatut"><div class="ctl-grille-f"><label>Statut<select name="statut" class="champ">${Object.entries(STATUTS).map(([k, [, t]]) => `<option value="${k}" ${f.statut === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
               <label>Précision (facultatif)<input name="note" maxlength="300" placeholder="RDV jeudi 10 h…"></label></div><div class="actions"><button class="btn btn-p">Changer le statut</button></div></form>
             <form class="f" id="crmNote"><div class="ctl-grille-f"><label>Noter<select name="genre" class="champ"><option value="appel">Un appel</option><option value="whatsapp">Un message WhatsApp</option><option value="email">Un email</option><option value="rdv">Un rendez-vous</option><option value="note">Une note</option></select></label>
@@ -183,6 +184,7 @@ window.CRM = (() => {
     const recharger = () => APP.pages.client(id);
     brancherActions(recharger);
     if (dispo2) { chargerMemoire(id); chargerFactu(id, recharger); }
+    if (window.SUIVI?.dispo) SUIVI.fiche(f, recharger);
     const clic = $('#app').onclick;
     $('#app').onclick = async e => {
       if (e.target.closest('#crmStop')) {
@@ -498,5 +500,5 @@ window.CRM = (() => {
     if (!dispo) return null;
     try { const t = await rpc('crm_tableau'); majCompteurs({ clients: (t.a_faire || []).length }); return t; } catch (e) { return null; }
   };
-  return { get dispo() { return dispo; }, get dispo2() { return dispo2; }, sonder, resumeAccueil };
+  return { get dispo() { return dispo; }, get dispo2() { return dispo2; }, sonder, resumeAccueil, blocAFaire, brancherActions };
 })();
