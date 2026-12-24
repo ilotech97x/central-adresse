@@ -3,7 +3,7 @@
    Liste des endroits où ils cherchent + textes prêts à copier (générés depuis data.js, donc toujours à jour).
    ===================================================================== */
 const services = SERVICES.filter(s => CATEGORIES.some(c => !c.bientot && c.services.includes(s.id)));
-const prix = s => s.base ? `dès ${eur(s.base)}${s.mensuel ? '/mois' : ''}` : 'gratuit';
+const prix = s => s.base ? `${s.fixe ? '' : 'dès '}${eur(s.base)}${s.mensuel ? '/mois' : ''}` : 'gratuit';
 const jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const horaires = [1, 2, 3, 4, 5, 6].map(j => `${jours[j]} : ${HORAIRES[j] ? HORAIRES[j][0] + ' h – ' + HORAIRES[j][1] + ' h' : 'fermé'}`).join('\n') + '\ndimanche : fermé';
 const ag = Object.values(AGENCES);
