@@ -223,6 +223,12 @@ function blocsTransport(trs, dem) {
     + (dem.length ? carte(`Demandes de transport (${dem.filter(x => x.statut === 'ouverte').length} ouverte(s))`, `<div class="ctl-liste">${dem.map(x => `<div class="ctl-ligne"><span><b>${esc(x.type === 'amenagement' ? x.depart : x.depart + ' → ' + x.arrivee)}</b> ${tag(x.statut === 'ouverte' && x.nb_devis ? ['ok', x.nb_devis + ' devis reçu(s)'] : ST_DEM[x.statut])}
         <small>${esc(SV[x.type])}${['amenagement', 'vehicule'].includes(x.type) ? '' : ` · ${esc(String(x.volume_m3))} m³`} · ${x.jour ? 'le ' + new Date(x.jour + 'T12:00').toLocaleDateString('fr-FR') : 'date à convenir'} · ${esc(x.territoire)} · ${esc(x.client || '')}${x.prix ? ' · ' + eur(x.prix) : ''}${x.telephone ? ` · <a href="tel:${esc(x.telephone)}">${esc(x.telephone)}</a>` : ''}</small></span></div>`).join('')}</div>`) : '');
 }
+const METIER_C = { restaurant: 'Restaurant, snack, traiteur', cuisinier: 'Cuisine à domicile', commerce: 'Boissons, épicerie, boutique' };
+const blocCandidatures = l => { const att = l.filter(x => x.statut === 'recue'), faits = l.filter(x => x.statut !== 'recue');
+  return !l.length ? '' : carte(`Candidatures pour le catalogue Woolib (${att.length})`, `<p class="muted petit">Vérifiez le SIRET (annuaire-entreprises.data.gouv.fr) et appelez avant d’accepter. Accepter ouvre un espace partenaire ; ses articles passent ensuite par votre validation.</p>
+    ${att.map(x => `<form class="f ctl-carte ctl-cand" data-id="${esc(x.id)}"><p><b>${esc(x.entreprise)}</b> <span class="tag">${esc(METIER_C[x.metier])}</span><br><span class="petit">SIRET ${esc(x.siret)} · ${esc(x.commune)}, ${esc(x.territoire)} · ${esc(x.nom)} · <a href="tel:${esc(x.telephone)}">${esc(x.telephone)}</a>${x.email ? ' · ' + esc(x.email) : ''}</span></p><p>${esc(x.message)}</p>
+      <label>Motif en cas de refus <span class="aide">(envoyé à la personne)</span><input name="motif" maxlength="500"></label><div class="actions"><button class="btn btn-ok" value="acceptee">Accepter</button><button class="btn btn-ko" value="refusee">Refuser</button></div></form>`).join('') || '<p>Aucune candidature en attente.</p>'}
+    ${faits.length ? `<details><summary>Déjà traitées (${faits.length})</summary><ul>${faits.map(x => `<li>${esc(x.entreprise)} : ${x.statut === 'acceptee' ? 'acceptée' : 'refusée'}</li>`).join('')}</ul></details>` : ''}`); };
 APP.pages.partenaires = async () => {
   if (!garde('partenaires')) return;
   attente();
@@ -231,12 +237,14 @@ APP.pages.partenaires = async () => {
     voitChauffeurs ? q(sb.from('chauffeurs').select('*').neq('statut', 'demande').order('created_at', { ascending: false }).limit(200)).catch(() => []) : []]);
   if (l === null) return vue(page('Partenaires', INSTALLER));
   const [trs, dem] = voitChauffeurs ? await Promise.all([q(sb.rpc('transporteurs_admin')).catch(() => []), q(sb.rpc('transports_admin')).catch(() => [])]) : [[], []];
-  majCompteurs({ partenaires: l.length + trs.filter(x => x.statut === 'demande').length });
+  const cands = estAdmin() ? await q(sb.rpc('wl_candidatures_admin')).catch(() => []) : [];   // candidatures partenaires de Woolib (woolib/catalogue.sql) ; rien tant que la base ne l'a pas
+  majCompteurs({ partenaires: l.length + trs.filter(x => x.statut === 'demande').length + cands.filter(x => x.statut === 'recue').length });
   const ids = chs.map(x => x.id);
   const [pr, ct] = ids.length ? await Promise.all([q(sb.from('profiles').select('id, prenom, nom').in('id', ids)).catch(() => []), q(sb.from('contacts').select('*').in('id', ids)).catch(() => [])]) : [[], []];
   const n = k => l.filter(x => !k || x.type === k).length, liste = l.filter(x => !f || x.type === f);
   vue(page('Partenaires', `<p class="muted">Une seule file pour Woolib, EventPass et Kaz An Nou. Appelez le pro au moindre doute ; un refus est toujours motivé, et le motif lui est envoyé.</p>
     <div class="puces" role="group" aria-label="Type">${TYPES_P.filter(([k]) => !k || n(k) || k === f).map(([k, t]) => `<a href="#/partenaires${k ? '?type=' + k : ''}" class="${f === k ? 'on' : ''}" ${f === k ? 'aria-current="true"' : ''}>${t} (${n(k)})</a>`).join('')}</div>
+    ${!f ? blocCandidatures(cands) : ''}
     ${liste.length ? `<div class="ctl-file">${liste.map(cartePartenaire).join('')}</div>` : '<div class="vide-etat"><h3>Rien à valider</h3><p class="muted">Les nouvelles demandes apparaîtront ici.</p></div>'}
     ${!f ? blocsTransport(trs, dem) : ''}
     ${chs.length && (!f || f === 'chauffeur') ? carte(`Chauffeurs et livreurs déjà vérifiés (${chs.length})`, `<div class="ctl-liste">${chs.map(x => { const p = pr.find(y => y.id === x.id), c = ct.find(y => y.id === x.id);
@@ -244,6 +252,13 @@ APP.pages.partenaires = async () => {
         <small>${x.numero_carte ? 'Carte ' + esc(x.numero_carte) + ' · ' : ''}${esc(x.vehicule)} ${esc(x.couleur || '')} ${x.immatriculation ? '· ' + esc(x.immatriculation) : ''} · ${esc(x.territoire)}${c?.telephone ? ' · ' + esc(c.telephone) : ''}</small></span>
         <span class="actions">${x.statut === 'valide' ? `<button type="button" class="btn btn-s btn-ko" data-ch="${x.id}" data-v="suspendu">Suspendre</button>` : `<button type="button" class="btn btn-s btn-ok" data-ch="${x.id}" data-v="valide">Valider</button>`}</span></div>`; }).join('')}</div>`) : ''}`));
   $('#app').onsubmit = async e => {
+    const ca = e.target.closest('form.ctl-cand');
+    if (ca) {
+      e.preventDefault(); const d = e.submitter?.value || 'acceptee', m = ca.motif.value.trim();
+      if (d === 'refusee' && m.length < 5) { ca.motif.focus(); return toast('Écrivez le motif du refus : il est envoyé à la personne.', true); }
+      try { await q(sb.rpc('wl_candidature_decider', { cid: ca.dataset.id, decision: d, p_motif: m || null })); toast(d === 'acceptee' ? 'Acceptée : la personne peut préparer ses articles.' : 'Refusée : le motif est envoyé.'); APP.pages.partenaires(); } catch (err) { toast(erreur(err), true); }
+      return;
+    }
     const fo = e.target.closest('form.ctl-decision'); if (!fo) return;
     e.preventDefault(); const decision = e.submitter?.value || 'valider', motif = fo.motif.value.trim();
     if (decision === 'refuser' && motif.length < 5) { fo.motif.setAttribute('aria-invalid', 'true'); fo.motif.focus(); return toast('Écrivez le motif du refus : il est envoyé au pro.', true); }
