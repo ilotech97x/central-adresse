@@ -216,12 +216,12 @@ const cartePartenaire = x => `<article class="ctl-carte ctl-part${x.propre ? ' c
 const ST_TR = { demande: ['att', 'À vérifier'], valide: ['ok', 'Vérifié'], refuse: ['ko', 'Refusé'], suspendu: ['ko', 'Suspendu'] };
 const ST_DEM = { ouverte: ['att', 'Sans transporteur'], acceptee: ['ok', 'Transporteur choisi'], en_cours: ['ok', 'En route'], terminee: ['gris', 'Terminée'], annulee: ['ko', 'Annulée'], expiree: ['gris', 'Date passée'] };
 function blocsTransport(trs, dem) {
-  const SV = { meuble: 'meubles', materiel: 'matériel', demenagement: 'déménagements' };
-  return (trs.length ? carte(`Transporteurs et déménageurs (${trs.length})`, `<p class="muted petit">Vérifiez le SIRET (annuaire-entreprises.data.gouv.fr) et la licence de transport avant de valider.</p><div class="ctl-liste">${trs.map(x => `<div class="ctl-ligne"><span><b>${esc(x.entreprise)}</b> ${tag(ST_TR[x.statut])}
-        <small>SIRET ${esc(x.siret)} · licence ${esc(x.licence)} · ${esc(x.vehicule)}, ${esc(String(x.volume_max))} m³ · ${x.services.map(s => SV[s]).join(', ')} · ${esc(x.territoire)}</small><small>${esc(x.nom)} · ${esc(x.email || '')} ${x.telephone ? `· <a href="${wa(x.telephone, 'Bonjour, ici IloTech pour la vérification de votre compte transporteur Woolib.')}" target="_blank" rel="noopener">${esc(x.telephone)} (WhatsApp)</a>` : ''} · ${x.faits} transport(s)</small></span>
+  const SV = { meuble: 'meubles', materiel: 'matériel', demenagement: 'déménagements', amenagement: 'montage et installation', vehicule: 'véhicules à déplacer' };
+  return (trs.length ? carte(`Transport, déménagement, montage (${trs.length})`, `<p class="muted petit">Vérifiez le SIRET (annuaire-entreprises.data.gouv.fr) et la licence de transport avant de valider.</p><div class="ctl-liste">${trs.map(x => `<div class="ctl-ligne"><span><b>${esc(x.entreprise)}</b> ${tag(ST_TR[x.statut])}
+        <small>SIRET ${esc(x.siret)} · ${x.licence ? 'licence ' + esc(x.licence) : '<b>sans licence</b> (montage ou conduite seulement)'} · ${esc(x.vehicule)}, ${esc(String(x.volume_max))} m³ · ${x.services.map(s => SV[s]).join(', ')} · ${esc(x.territoire)}</small><small>${esc(x.nom)} · ${esc(x.email || '')} ${x.telephone ? `· <a href="${wa(x.telephone, 'Bonjour, ici IloTech pour la vérification de votre compte transporteur Woolib.')}" target="_blank" rel="noopener">${esc(x.telephone)} (WhatsApp)</a>` : ''} · ${x.faits} transport(s)</small></span>
         <span class="actions">${x.statut !== 'valide' ? `<button type="button" class="btn btn-s btn-ok" data-tr="${x.id}" data-v="valide">Valider</button>` : ''}${x.statut === 'demande' ? `<button type="button" class="btn btn-s btn-ko" data-tr="${x.id}" data-v="refuse">Refuser</button>` : x.statut === 'valide' ? `<button type="button" class="btn btn-s btn-ko" data-tr="${x.id}" data-v="suspendu">Suspendre</button>` : ''}</span></div>`).join('')}</div>`) : '')
-    + (dem.length ? carte(`Demandes de transport (${dem.filter(x => x.statut === 'ouverte').length} ouverte(s))`, `<div class="ctl-liste">${dem.map(x => `<div class="ctl-ligne"><span><b>${esc(x.depart)} → ${esc(x.arrivee)}</b> ${tag(x.statut === 'ouverte' && x.nb_devis ? ['ok', x.nb_devis + ' devis reçu(s)'] : ST_DEM[x.statut])}
-        <small>${esc(SV[x.type])} · ${esc(String(x.volume_m3))} m³ · ${x.jour ? 'le ' + new Date(x.jour + 'T12:00').toLocaleDateString('fr-FR') : 'date à convenir'} · ${esc(x.territoire)} · ${esc(x.client || '')}${x.prix ? ' · ' + eur(x.prix) : ''}${x.telephone ? ` · <a href="tel:${esc(x.telephone)}">${esc(x.telephone)}</a>` : ''}</small></span></div>`).join('')}</div>`) : '');
+    + (dem.length ? carte(`Demandes de transport (${dem.filter(x => x.statut === 'ouverte').length} ouverte(s))`, `<div class="ctl-liste">${dem.map(x => `<div class="ctl-ligne"><span><b>${esc(x.type === 'amenagement' ? x.depart : x.depart + ' → ' + x.arrivee)}</b> ${tag(x.statut === 'ouverte' && x.nb_devis ? ['ok', x.nb_devis + ' devis reçu(s)'] : ST_DEM[x.statut])}
+        <small>${esc(SV[x.type])}${['amenagement', 'vehicule'].includes(x.type) ? '' : ` · ${esc(String(x.volume_m3))} m³`} · ${x.jour ? 'le ' + new Date(x.jour + 'T12:00').toLocaleDateString('fr-FR') : 'date à convenir'} · ${esc(x.territoire)} · ${esc(x.client || '')}${x.prix ? ' · ' + eur(x.prix) : ''}${x.telephone ? ` · <a href="tel:${esc(x.telephone)}">${esc(x.telephone)}</a>` : ''}</small></span></div>`).join('')}</div>`) : '');
 }
 APP.pages.partenaires = async () => {
   if (!garde('partenaires')) return;
@@ -256,7 +256,7 @@ APP.pages.partenaires = async () => {
     const tr = e.target.closest('[data-tr]');
     if (tr) {
       const v = tr.dataset.v, motif = v === 'valide' ? null : prompt(`Motif (envoyé au transporteur) :`); if (v !== 'valide' && !motif) return;
-      if (v === 'valide' && !confirm('SIRET et licence de transport vérifiés ? Ce transporteur verra les demandes et enverra des devis.')) return;
+      if (v === 'valide' && !confirm('SIRET (et licence, s’il transporte) vérifiés ? Ce transporteur verra les demandes et enverra des devis.')) return;
       try { await q(sb.rpc('decider_transporteur', { cible: tr.dataset.tr, decision: v, p_motif: motif })); toast('C’est fait : le transporteur est prévenu.'); APP.pages.partenaires(); } catch (err) { toast(erreur(err), true); }
       return;
     }

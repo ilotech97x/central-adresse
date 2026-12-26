@@ -102,13 +102,31 @@ window.CENTRAL = (() => {
     if (!garde('abonnes')) return;
     attente();
     const l = await q(sb.rpc('central_abonnes')).catch(() => null);
+    const sou = await q(sb.rpc('sou_abo_admin')).catch(() => null);   // Sousou Plus (sousou11.sql) : null tant que le lot n'est pas en base
     if (l === null) return vue(ceInstaller('Abonnés NEXORA'));
-    vue(page('Abonnés NEXORA', `<p class="muted">Les entreprises qui utilisent NEXORA, leur formule et l’état de leur abonnement.</p>
+    vue(page(sou ? 'Abonnés NEXORA et Sousou Plus' : 'Abonnés NEXORA', `${sou ? souBloc(sou) + '<h2>NEXORA</h2>' : ''}<p class="muted">Les entreprises qui utilisent NEXORA, leur formule et l’état de leur abonnement.</p>
       ${l.length ? `<div class="tableau"><table class="t ctl-t" id="ceAbonnes"><thead><tr><th scope="col">Entreprise</th><th scope="col">Formule</th><th scope="col">État</th><th scope="col">Échéance</th><th scope="col" class="num">Membres</th></tr></thead>
         <tbody>${l.map(x => `<tr><th scope="row">${esc(x.nom)}</th><td>${esc(x.formule || '—')}</td><td>${ceTag(ST_ABO[x.etat] || ['gris', x.etat || '—'])}</td><td>${x.echeance ? esc(jourCourt(x.echeance)) : '—'}</td><td class="num">${nbFr(x.membres)}</td></tr>`).join('')}</tbody></table></div>`
         : '<div class="vide-etat"><h3>Aucun abonné NEXORA pour l’instant</h3><p class="muted">Dès qu’une entreprise s’inscrit dans NEXORA, elle apparaît ici avec sa formule.</p></div>'}
       <p class="petit muted ce-prive">Seulement la formule et l’état : leurs données de gestion restent privées.</p>`));
+    if (!sou) return;
+    $('#app').onsubmit = async ev => {
+      const f = ev.target.closest('#ceSouPrix, .ce-sou-dem'); if (!f) return; ev.preventDefault();
+      const b = ev.submitter || f.querySelector('button'); b.disabled = true;
+      try {
+        if (f.id === 'ceSouPrix') await q(sb.rpc('sou_abo_regler', { p: Object.fromEntries(new FormData(f)) }));
+        else await q(sb.rpc('sou_abo_decider', { id_d: f.dataset.id, decision: b.value, detail: f.detail.value.trim() }));
+        toast(f.id === 'ceSouPrix' ? 'Réglages Sousou Plus enregistrés.' : b.value === 'payee' ? 'Sousou Plus est ouvert : la personne est prévenue.' : 'Demande refusée : le motif est envoyé.'); APP.pages.abonnes();
+      } catch (err) { toast(erreur(err), true); b.disabled = false; }
+    };
   };
+  const souBloc = s => { const att = s.demandes.filter(d => d.statut === 'demande'), faits = s.demandes.filter(d => d.statut !== 'demande'), prix = c => (s.offres.find(o => o.code === c) || {}).prix;
+    return `<section id="ceSousou"><h2>Sousou Plus</h2><p class="muted">${nbFr(s.actifs)} abonné${s.actifs > 1 ? 's' : ''} actif${s.actifs > 1 ? 's' : ''} · ${eur(s.encaisse_mois)} reçus ce mois-ci · ${nbFr(s.caisse)} personne${s.caisse > 1 ? 's' : ''} intéressée${s.caisse > 1 ? 's' : ''} par la caisse sécurisée</p>
+      ${att.length ? att.map(d => `<form class="ctl-carte ce-sou-dem" data-id="${esc(d.id)}"><p><b>${esc(d.nom)}</b> demande ${esc(d.offre === 'an' ? '1 an' : '1 mois')}, ${eur(d.prix)}, le ${esc(jourCourt(d.cree_le))}<br><span class="muted">${esc([d.telephone, d.email].filter(Boolean).join(' · ') || 'Sans contact')}</span></p>
+        <label>Comment le paiement a été reçu, ou motif du refus<input class="champ" name="detail" maxlength="300" placeholder="Virement du 25/12" required></label><p class="actions"><button class="btn btn-p btn-s" value="payee">Paiement reçu : ouvrir</button> <button class="btn btn-s" value="refusee">Refuser</button></p></form>`).join('') : '<p>Aucune demande en attente.</p>'}
+      ${faits.length ? `<details><summary>Demandes traitées (${faits.length})</summary><ul>${faits.map(d => `<li>${esc(jourCourt(d.traite_le))} : ${esc(d.nom)}, ${eur(d.prix)}, ${d.statut === 'payee' ? 'payé (' + esc(d.moyen || '') + ')' : 'refusé'}</li>`).join('')}</ul></details>` : ''}
+      <details><summary>Prix et lien de paiement</summary><form id="ceSouPrix" class="ctl-carte"><label>1 mois (€)<input class="champ" name="mois" type="number" step="0.01" min="0.5" max="200" required value="${esc(prix('mois'))}"></label><label>1 an (€)<input class="champ" name="an" type="number" step="0.01" min="0.5" max="200" required value="${esc(prix('an'))}"></label>
+        <label>Lien de paiement (Stripe, SumUp…), facultatif<input class="champ" name="lien_paiement" type="url" maxlength="300" placeholder="https://" value="${esc(s.lien_paiement || '')}"></label><button class="btn btn-p btn-s">Enregistrer</button></form></details></section>`; };
 
   // ------------------------------------------------------------ Connexions et robots
   const exemple = () => `fetch('${CFG.url}/rest/v1/rpc/central_envoyer', {
